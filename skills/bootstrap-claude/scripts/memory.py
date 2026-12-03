@@ -31,6 +31,10 @@ from pathlib import Path
 
 REPLACE_SECTIONS = ["上次会话", "下次运行", "Last Session", "Next Session"]
 LEDGER_SECTIONS = ["上次会话", "Last Session"]
+NEXT_SECTIONS = ["下次运行", "Next Session"]
+DECISION_RE = re.compile(r"(?<![等待由让请])用户(?:定(?![义夺位制])|决定)|user decision", re.I)
+DECISION_NOTE_RE = re.compile(r"[（(][^（()）]*?(?:用户定|用户决定|user decision)[^（()）]*[）)]", re.I)
+DECISION_KEPT = 0.4
 DEFAULT_MAX_BYTES = 24000   # ~8k tokens of mixed zh/en; sisyphus was at 150k
 DEFAULT_MAX_LINE = 300      # chars; median line in the worst files was 350+
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.*)$")
@@ -245,10 +249,54 @@ def classify(dest, entry, new_text, root):
     return True, kind, f"{rel}（关键词 {got:.0%}）"
 
 
+def grams(s):
+    """Identifiers plus every CJK trigram: alignment-free, so a clause matches wherever it sits."""
+    out = set(re.findall(r"[A-Za-z_][A-Za-z0-9_./:\-]{3,}", s))
+    for seg in re.findall(r"[一-鿿]+", s):
+        out |= {seg[i:i + 3] for i in range(len(seg) - 2)}
+    return out
+
+
+def decision_core(clause):
+    """The clause without its decision marker: what has to survive a rewrite."""
+    return DECISION_RE.sub("", DECISION_NOTE_RE.sub("", clause)).strip(" -，,")
+
+
+def decisions(text):
+    """Clauses of 下次运行 that record a user decision; rewriting that section must not drop them.
+    A marker standing alone after a full stop, as in 「…再推。（用户定）」, belongs to the clause before it."""
+    out = []
+    for t in NEXT_SECTIONS:
+        for line in section_bodies(text).get(t, []):
+            prev = ""
+            for c in re.split(r"[。；;]", line):
+                if DECISION_RE.search(c):
+                    out.append((prev + "。" + c if not decision_core(c) and prev else c).strip(" -"))
+                prev = c
+    return out
+
+
+def check_decisions(old_text, new_text, root="."):
+    present = set().union(set(), *(grams(l) for l in new_text.split("\n") if not MOVE_RE.match(l)))
+    moves = parse_moves(new_text)
+    checks = []
+    for c in decisions(old_text):
+        g = grams(decision_core(c))
+        if not g or len(g & present) / len(g) >= DECISION_KEPT:
+            continue
+        mine = [d for a, d in moves if a in c]
+        if not mine:
+            checks.append((False, f"用户定下的这条在新版里找不到：{c}\n      还要就写回去；已办完或作废，在「上次会话」写一行：移出：<这条原文的一段> → 作废（原因） | 并入 … | docs/…"))
+            continue
+        ok, kind, msg = classify(mine[0], c, new_text, root)
+        checks.append((ok, f"用户定下的这条{kind}：{msg}"))
+    return checks
+
+
 def check_removed(old_text, new_text, root="."):
     """[(ok, message)] in the same shape check_memory returns."""
     rewritten, gone = diff_entries(old_text, new_text)
-    checks = []
+    checks = check_decisions(old_text, new_text, root)
     for old, new, r in rewritten:
         if len(new) < SHRINK_NOTE * len(old):
             checks.append((True, f"改写后缩短 {1 - len(new) / len(old):.0%}：{suggest_anchor(old, [])}"))
@@ -261,7 +309,7 @@ def check_removed(old_text, new_text, root="."):
         mine = [(a, d) for a, d in moves if a in e and sum(a in g for g in gone) == 1]
         anchor = suggest_anchor(e, [g for g in gone if g is not e])
         if not mine:
-            checks.append((False, f"消失的条目没有去向，在「上次会话」里补一行：\n      移出：{anchor} → <AGENTS.md | docs/… | 并入 <现存条目的开头> | 作废（原因）>"))
+            checks.append((False, f"消失的条目没有去向，把下面这行原样复制进「上次会话」，只改箭头右边（左边须是原条目原文的一段，不能改写或加省略号）：\n      移出：{anchor} → <AGENTS.md | docs/… | 并入 <现存条目的开头> | 作废（原因）>"))
             continue
         ok, kind, msg = classify(mine[0][1], e, new_text, root)
         tally[kind] = tally.get(kind, 0) + ok

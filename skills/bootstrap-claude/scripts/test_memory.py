@@ -161,4 +161,27 @@ with tempfile.TemporaryDirectory() as d:
     assert f.read_text(encoding="utf-8").count(move) == 1, "a 移出 line already in the new text is not repeated"
     code, out = check_exit(f, base="no-such-ref")
     assert code == 1 and "不是这个仓库里的提交" in out, "a mistyped --base fails instead of skipping the gate"
+# check: a user decision in 下次运行 survives the rewrite or is declared
+DECIDED = OLD.replace("## 下次运行\n\n- [2026-01-05] 无", "## 下次运行\n\n- [2026-01-05] 发版前先跑灰度。wakahelper 的本地提交 `4c1cabef` 等 07 推了 AB 再推（用户定）。")
+with tempfile.TemporaryDirectory() as d:
+    root = Path(d)
+    assert not fails(m.check_removed(DECIDED, DECIDED, root)), "an unchanged decision passes"
+    kept = DECIDED.replace("发版前先跑灰度。", "灰度已跑完。").replace("等 07 推了 AB 再推（用户定）", "要等 07 推了 AB 分支再推（用户定，2026-01-05）")
+    assert not fails(m.check_removed(DECIDED, kept, root)), "a reworded decision passes"
+    lost = DECIDED.replace("wakahelper 的本地提交 `4c1cabef` 等 07 推了 AB 再推（用户定）。", "")
+    f = fails(m.check_removed(DECIDED, lost, root))
+    assert len(f) == 1 and "用户定下的" in f[0] and "4c1cabef" in f[0], f
+    assert not fails(m.check_removed(DECIDED, ledger(lost, "移出：wakahelper 的本地提交 → 作废（4c1cabef 已推送）"), root)), "a declared removal passes"
+    assert fails(m.check_removed(DECIDED, ledger(lost, "移出：wakahelper 的本地提交 → 作废"), root)), "the declaration still needs a reason"
+    bare = DECIDED.replace("wakahelper 的本地提交 `4c1cabef` 等 07 推了 AB 再推（用户定）。", "CR 25 晚一秒回旧 SDK 用户定不修，不回写 CR 表。")
+    f = fails(m.check_removed(bare, bare.replace("CR 25 晚一秒回旧 SDK 用户定不修，不回写 CR 表。", ""), root))
+    assert len(f) == 1 and "CR 25" in f[0], f
+    alone = DECIDED.replace("再推（用户定）。", "再推。（用户定）")
+    f = fails(m.check_removed(alone, alone.replace("wakahelper 的本地提交 `4c1cabef` 等 07 推了 AB 再推。（用户定）", ""), root))
+    assert len(f) == 1 and "4c1cabef" in f[0], f
+    defined = DECIDED.replace("（用户定）", "，按用户定义的格式")
+    assert not fails(m.check_removed(defined, drop(defined, "4c1cabef"), root)), "用户定义 is not a decision"
+    pending = DECIDED.replace("（用户定）", "，等用户定")
+    assert not fails(m.check_removed(pending, drop(pending, "4c1cabef"), root)), "a decision still waiting on the user is not one"
+
 print("test_memory: ok")
