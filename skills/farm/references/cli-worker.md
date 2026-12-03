@@ -7,7 +7,7 @@ SKILL.md 四个动作在本后端的对应:
 | 动作     | herdr pane                                                         | headless（仅 Pi）                                             |
 | -------- | ------------------------------------------------------------------ | ------------------------------------------------------------- |
 | 启动     | `herdr agent start` + `herdr agent prompt`                         | `headless.sh run`                                             |
-| 完成信号 | `agent prompt --wait` 返回                                         | `headless.sh wait` 返回 `done`                                |
+| 完成信号 | `agent prompt --wait` 返回且状态为 idle/done（见「等待」）         | `headless.sh wait` 返回 `done`                                |
 | 取现场   | `herdr agent read <pane-id> --source recent-unwrapped --lines 120` | `.farm/<task>.log`                                            |
 | 修正     | 对同一 agent 再 `agent prompt`                                     | 修正追加进 brief,清标记后 `headless.sh run <task> <model> -c` |
 
@@ -40,7 +40,7 @@ SKILL.md「确认屏」里每个 worker 的运行位置写成:cli:model、无头
 
 1. `herdr agent list`,筛 `tab_id == $HERDR_TAB_ID` 且 `agent == <cli>` 且 `cwd == $PWD` 且 `agent_status` 为 `idle`/`done` 的 agent(排除 `pane_id == $HERDR_PANE_ID` 即自己)。
 2. 先核对候选 pane 的模型和档位。仅将两项都与计划一致的 pane 交给用户选择；不匹配或无法核实时转到新开流程。匹配时问用户:复用这个 pane(列出 pane_id / name / terminal_title)还是新开。复用时先重置会话再派发:`herdr agent prompt <pane-id> "<reset-cmd>" --wait --timeout 60000`,reset-cmd 见下表;`--wait` 返回 `agent_prompt_stalled` 属正常(斜杠命令不产生 working 态),继续即可。
-3. 没有可复用的 pane 或用户选新开 → `herdr pane split --current --direction right --cwd "$PWD" --no-focus`(从返回 JSON 的 `.result.pane.pane_id` 读 pane id)→ `herdr agent start <task> --kind <cli> --pane <pane-id> -- <modelflag> <档位参数>`。
+3. 没有可复用的 pane 或用户选新开 → `herdr pane split --current --direction right --cwd "$PWD" --no-focus`(从返回 JSON 的 `.result.pane.pane_id` 读 pane id)→ `herdr agent start <name> --kind <cli> --pane <pane-id> -- <modelflag> <档位参数>`。`<name>` 须匹配 `^[a-z][a-z0-9_-]{0,31}$`，取任务名，不合规时改写（如 `332-switch` → `w332-switch`）。
 4. 后续 `agent prompt` 一律用 pane_id 做目标(复用的 pane 名字是旧任务名,不可靠);记住 pane_id,收尾要用。
 
 Grok 启动时使用计划中的完整 ID，每次启动须取得用户对本次进程的明确确认，复用同模型会话用 `/new`。Codex 的启动同样逐次确认。
@@ -64,13 +64,13 @@ modelflag 见下表。计划的 variant 为空时省略档位参数；指定档�
 | grok   | `-m <model>`      | 禁用(见红线)       |
 | codex  | `-m <model>`      | 禁用(见红线)       |
 
-`herdr agent start` 返回 `agent_not_ready`:用 `herdr agent get <task>` 查看,通常是登录或 trust 提示,报告用户处理。
+`herdr agent start` 返回 `agent_not_ready`:用 `herdr agent get <name>` 查看,通常是登录或 trust 提示,报告用户处理。
 
 已启动的判据——herdr:`agent prompt --wait` 没有返回 `agent_prompt_stalled`;无头:派发后立即开始下文的 `wait`,首次返回不是 `not-started`。
 
 ## 等待
 
-worker 结束(herdr:`agent prompt` 返回;无头:`headless.sh wait` 返回 `done`)后进入 SKILL.md「门禁」。无头等待是分段的,每段最长 100 秒,按结果分支:
+worker 结束(herdr:`agent prompt` 返回且 `herdr agent get <name>` 的 `agent_status` 为 `idle`/`done`;无头:`headless.sh wait` 返回 `done`)后进入 SKILL.md「门禁」。herdr 的 `--wait` 在 worker 等审批(`blocked`)时也会返回:告诉用户到哪个 pane 批准,然后每 20 秒查一次 `agent_status`,直到 `idle`/`done`。无头等待是分段的,每段最长 100 秒,按结果分支:
 
 | `sh '<skill>/headless.sh' wait <task>` | 含义与动作                                                                                                                                                                             |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
