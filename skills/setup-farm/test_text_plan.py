@@ -161,6 +161,22 @@ class TextPlan(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("demo/before", json.loads(result.stdout)["excluded"][0]["error"])
 
+    def test_preflight_in_herdr_app_reports_the_orchestrator_tab(self):
+        (self.project / "python3").symlink_to(sys.executable)
+        hc = self.project / "hc"
+        env = {**self.env, "HC_TERMINAL_ID": "t9", "PATH": os.pathsep.join((str(self.project), os.defpath))}
+        for output, expected in [('{"labels":{"herdr.space":"sp1","herdr.tab":"tb1"}}', {"space": "sp1", "tab": "tb1"}),
+                                 ('{"labels":{}}', None)]:
+            with self.subTest(expected=expected):
+                hc.write_text(f"#!/bin/sh\n[ \"$*\" = \"get t9 --json\" ] && echo '{output}'\n")
+                hc.chmod(0o755)
+                result = subprocess.run(["/bin/bash", SKILLS / "farm/preflight.sh", "--named"], cwd=self.project,
+                                        env=env, text=True, capture_output=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                report = json.loads(result.stdout)
+                self.assertEqual((report["mux"], report["herdrApp"]), ("herdr-app", expected))
+                self.assertEqual(any("herdr-pane 入口不可用" in w for w in report["warnings"]), expected is None)
+
     def test_named_pi_from_claude_in_herdr_with_missing_pairs(self):
         self.env.update(FARM_PAIRS=str(self.project / "missing"), HERDR_ENV="1")
         self.install_pi("echo 'provider model thinking images'\necho 'demo vision no yes'")

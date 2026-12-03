@@ -29,7 +29,7 @@
 }
 ```
 
-每个运行位置与 harness 写一行。原生入口的 models 取当前工具或当前项目原生目录；Claude CLI 的可见 pane 也要提供该 CLI 自己的目录。别名须能映射到完整 ID。工具未公布可选档位时 thinking_levels 写 null。查询失败、无法启动、缺少完成信号或运行位置不可用时把原因写入 error。
+每个运行位置与 harness 写一行。原生入口的 models 取当前工具或当前项目原生目录；Claude CLI 的可见 pane 也要提供该 CLI 自己的目录。别名须能映射到完整 ID。工具未公布可选档位时 thinking_levels 写 null。查询失败、无法启动、缺少完成信号或运行位置不可用时把原因写入 error。`herdr-pane` 的 launch 和 completion 按 preflight 的 mux 填：Herdr TUI 写 `herdr agent` 命令，Herdr App 写 `hc` 命令（见 [CLI 后端](cli-worker.md)「Herdr App」）。
 
 Pi、Codex、Grok CLI 由脚本读取本项目最新生成的 setup-farm 清单。先用 setup-farm 刷新可查询的入口。每次只用该入口自己的证据，CLI 的目录不能证明原生工具能选同名模型。在 variant_input 中写出该启动工具能传档位的具体参数或语法。请求指定档位时，脚本同时要求该方法和模型目录里的精确档位。派发时按此方法传值，复用 pane 时也核对当前模型与档位。
 

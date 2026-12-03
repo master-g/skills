@@ -67,8 +67,8 @@
 
 ## 上次会话
 
-- [2026-12-03] main，farm 派发 codex worker 改带 `--approve-for-me`（自动审核审批、保留 workspace-write 沙箱；用户在 yolo 与 `-a never -s workspace-write` 之间选定此项），改了 SKILL.md「红线」和 cli-worker.md；make check 通过，已 make install，未实际派发 codex 验证。
+- [2026-12-03] main，farm 支持 Herdr App：preflight 认出 `herdr-app` 并输出编排者 space/tab；cli-worker.md 加「Herdr App」一节（带 label 的 hc run 开可见窗格、hc wait/send/read、codex 加 --no-daemon、worker 随编排者结束）。测试与 make check 通过，pi 在 App 窗格实跑通过。
 
 ## 下次运行
 
-- [2026-12-03] 下次用 farm 派 codex 时确认 pane 里不再弹审批，并记下 `/status` 里如何显示自动审核（pane 复用核对要用）；disco-elysium-narrative 如有需要可按 evals/cases.md 跑跨篇盲评复验新版增益。
+- [2026-12-03] 首次在 Herdr App 派 codex / grok 时核对：codex 带 --no-daemon --approve-for-me 不弹审批、`/status` 怎么显示自动审核；grok 是否向 hc 上报状态（不报就不能用该入口）；disco-elysium-narrative 如有需要可按 evals/cases.md 跑跨篇盲评复验新版增益。
