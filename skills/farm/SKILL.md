@@ -99,7 +99,7 @@ brief 模板：
 
 ### 红线
 
-无头 worker 只允许 **pi**（用户调用本技能即接受 pi 无头改文件）。claude / codex / grok CLI 当 worker 只能在 herdr pane 里跑，审批弹窗必须用户可见。宿主自带的原生子代理不是外部 CLI 进程，不受这条限制，按对应后端文件执行。
+无头 worker 只允许 **pi**（用户调用本技能即接受 pi 无头改文件）。claude / codex / grok CLI 当 worker 只能在 herdr pane 里跑，运行过程对用户可见。claude / grok 的审批弹窗在 pane 里由用户处理；codex 以 yolo 模式启动、不弹审批（参数见 [CLI 后端](references/cli-worker.md)），用户同意启动即接受它在项目内免审批执行。宿主自带的原生子代理不是外部 CLI 进程，不受这条限制，按对应后端文件执行。
 
 ## 4. 派发与等待
 

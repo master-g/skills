@@ -67,9 +67,8 @@
 
 ## 上次会话
 
-- [2026-12-03] main，按用户要求弃用 sharpen（替代为 pstack 插件的 pstack:sharpen）：make deprecate 归档到 skills/deprecated/sharpen/ 并卸载本机副本，补完 ARCHIVE.md 与 README，make check 通过。
-- 移出：[2026-10-27] sharpen 的成稿模板 → 作废（sharpen 已弃用，设计依据留在 skills/deprecated/sharpen/ARCHIVE.md）
+- [2026-12-03] main，按用户要求让 farm 派发 codex worker 时带 `--dangerously-bypass-approvals-and-sandbox`（yolo，codex 0.173 实测可用），改了 SKILL.md「红线」和 cli-worker.md 的 modelflag 与 pane 复用核对；make check 通过，已 make install 到本机，未实际派发 codex 验证。
 
 ## 下次运行
 
-- [2026-11-25] 保留已有 skills/farm/pairs 修改（Claude 不接收 farm 工作，本机副本待另行更新）；disco-elysium-narrative 如有需要可按 evals/cases.md 跑跨篇盲评复验新版增益。
+- [2026-12-03] 下次用 farm 派 codex 时确认 pane 里不再弹审批、`/status` 显示 never / danger-full-access；disco-elysium-narrative 如有需要可按 evals/cases.md 跑跨篇盲评复验新版增益。
