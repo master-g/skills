@@ -67,8 +67,8 @@
 
 ## 上次会话
 
-- [2026-12-03] main，按用户要求让 farm 派发 codex worker 时带 `--dangerously-bypass-approvals-and-sandbox`（yolo，codex 0.173 实测可用），改了 SKILL.md「红线」和 cli-worker.md 的 modelflag 与 pane 复用核对；make check 通过，已 make install 到本机，未实际派发 codex 验证。
+- [2026-12-03] main，farm 派发 codex worker 改带 `--approve-for-me`（自动审核审批、保留 workspace-write 沙箱；用户在 yolo 与 `-a never -s workspace-write` 之间选定此项），改了 SKILL.md「红线」和 cli-worker.md；make check 通过，已 make install，未实际派发 codex 验证。
 
 ## 下次运行
 
-- [2026-12-03] 下次用 farm 派 codex 时确认 pane 里不再弹审批、`/status` 显示 never / danger-full-access；disco-elysium-narrative 如有需要可按 evals/cases.md 跑跨篇盲评复验新版增益。
+- [2026-12-03] 下次用 farm 派 codex 时确认 pane 里不再弹审批，并记下 `/status` 里如何显示自动审核（pane 复用核对要用）；disco-elysium-narrative 如有需要可按 evals/cases.md 跑跨篇盲评复验新版增益。

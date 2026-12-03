@@ -43,7 +43,7 @@ SKILL.md「确认屏」里每个 worker 的运行位置写成:cli:model、无头
 3. 没有可复用的 pane 或用户选新开 → `herdr pane split --current --direction right --cwd "$PWD" --no-focus`(从返回 JSON 的 `.result.pane.pane_id` 读 pane id)→ `herdr agent start <name> --kind <cli> --pane <pane-id> -- <modelflag> <档位参数>`。`<name>` 须匹配 `^[a-z][a-z0-9_-]{0,31}$`，取任务名，不合规时改写（如 `332-switch` → `w332-switch`）。
 4. 后续 `agent prompt` 一律用 pane_id 做目标(复用的 pane 名字是旧任务名,不可靠);记住 pane_id,收尾要用。
 
-Grok 启动时使用计划中的完整 ID，每次启动须取得用户对本次进程的明确确认，复用同模型会话用 `/new`。Codex 的启动同样逐次确认。Codex 一律带 `--dangerously-bypass-approvals-and-sandbox`（即 yolo）启动，pane 里不再弹审批；复用 codex pane 前在第 2 步一并用 `/status` 核对审批策略为 never、沙箱为 danger-full-access，不符就新开。
+Grok 启动时使用计划中的完整 ID，每次启动须取得用户对本次进程的明确确认，复用同模型会话用 `/new`。Codex 的启动同样逐次确认。Codex 一律带 `--approve-for-me` 启动：审批请求交给 codex 的自动审核，沙箱为 workspace-write（写操作限于项目目录）。被自动审核拒绝或被沙箱挡住的命令按门禁处理。复用 codex pane 前在第 2 步一并用 `/status` 核对沙箱为 workspace-write、审批由自动审核处理，核对不了就新开。
 
 worker CLI 通用斜杠命令(用 `agent prompt` 发送,等价于用户在 pane 里输入):
 
@@ -57,12 +57,12 @@ worker CLI 通用斜杠命令(用 `agent prompt` 发送,等价于用户在 pane 
 
 modelflag 见下表。计划的 variant 为空时省略档位参数；指定档位时按计划中已核实的 variant_input 传入该值（如通过模型引用传档位，合并到 modelflag）。启动和重启用同一规则。
 
-| cli    | herdr pane                                              | 无头               |
-| ------ | ------------------------------------------------------- | ------------------ |
-| pi     | `--model <model>`                                       | `headless.sh` 内置 |
-| claude | `--model <model>`                                       | 禁用(见红线)       |
-| grok   | `-m <model>`                                            | 禁用(见红线)       |
-| codex  | `-m <model> --dangerously-bypass-approvals-and-sandbox` | 禁用(见红线)       |
+| cli    | herdr pane                    | 无头               |
+| ------ | ----------------------------- | ------------------ |
+| pi     | `--model <model>`             | `headless.sh` 内置 |
+| claude | `--model <model>`             | 禁用(见红线)       |
+| grok   | `-m <model>`                  | 禁用(见红线)       |
+| codex  | `-m <model> --approve-for-me` | 禁用(见红线)       |
 
 `herdr agent start` 返回 `agent_not_ready`:用 `herdr agent get <name>` 查看,通常是登录或 trust 提示,报告用户处理。
 
