@@ -1,10 +1,15 @@
 ---
 name: sharpen
 license: MIT
-description: 把一句话的意图磨成领域专家写的任务 prompt：查项目、搜惯用解法、一轮问清关键取舍，输出后停下。
+deprecated: true
+description: "DEPRECATED — 已由 pstack 插件的 pstack:sharpen 取代。原用途：把一句话的意图磨成领域专家写的任务 prompt：查项目、搜惯用解法、一轮问清关键取舍，输出后停下。"
 disable-model-invocation: true
 argument-hint: "一句话说你想做什么"
 ---
+
+# sharpen (DEPRECATED)
+
+> **历史档案，不是活动技能入口。** 本文件改名后不再作为 SKILL.md 发现。替代技能是 pstack 插件的 `pstack:sharpen`。
 
 用户给了一句意图（「给逻辑核心加形式化证明」「优化冷启动耗时」），要的是一份能直接交给会话执行的 prompt。本技能写 prompt，成稿后问一次怎么交接，再执行或停下。
 
