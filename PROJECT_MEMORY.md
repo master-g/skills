@@ -49,6 +49,7 @@
 - [2026-11-21] disco-elysium-narrative 优化：draft_check 改宽护栏（占比<45%、单句 15–75%、祈使≤30%、连词语气词≥10%）、修复句中省略号切句与全角！？正则、移除后颈道具告警；draw 加思维阁互斥重抽且不写失败降至 20%；清理声音文件旧说辩论与删行号残缺；补回双向摆荡美学与工业风非短戏示范
 - [2026-11-23] farm #9 实测：Codex App 原生 worker 首次验证读图，复验从标准 brief 生成计划后按计划派发；本次计划、原图、报告及独立核验见 docs/research/2026-11-23-farm-vision-9/。
 - [2026-11-25] disco-elysium-narrative 审计改造：style_eval.parse() 跳过界面行与思维阁（清 38 思维阁+549 界面行吞行污染，净语料单句 39%、祈使 5%）；用户确认支持可选难度档（【极简：失败】【传奇：成功】）；引入偏畸 Build、帮倒忙成功、平拍+破壁、跳离当场思维阁与非鸡汤温柔；draw 接入 10 种幽默机制
+- [2026-12-04] disco-elysium-narrative 写作前加「对齐」：用户确认四种跑偏都遇到过（现实细节编错、冷暖不对、篇幅或形式不对、没落到关心的点），选有条件问一轮，不用 grilling 式多轮、也不每次都问；用户定的冷暖盖过 draw.py 抽的安慰度，其余抽签项不进提问；无人可问时按假设写并列出假设
 
 ## 失败尝试
 
@@ -67,8 +68,8 @@
 
 ## 上次会话
 
-- [2026-12-03] main，farm 支持 Herdr App：preflight 认出 `herdr-app` 并输出编排者 space/tab；cli-worker.md 加「Herdr App」一节（带 label 的 hc run 开可见窗格、hc wait/send/read、codex 加 --no-daemon、worker 随编排者结束）。测试与 make check 通过，pi 在 App 窗格实跑通过。
+- [2026-12-04] main，disco-elysium-narrative 的 SKILL.md 加第 1 步「对齐」、安慰度让给用户、终端交付加一行假设，cases.md 写明哪几条会提问。make check 通过，已 make install；只做了逐条静态核对，没有实跑成稿，也没跑盲评。未推送。
 
 ## 下次运行
 
-- [2026-12-03] 首次在 Herdr App 派 codex / grok 时核对：codex 带 --no-daemon --approve-for-me 不弹审批、`/status` 怎么显示自动审核；grok 是否向 hc 上报状态（不报就不能用该入口）；disco-elysium-narrative 如有需要可按 evals/cases.md 跑跨篇盲评复验新版增益。
+- [2026-12-04] disco-elysium-narrative「对齐」待实测：有人可问时 newyear、ex 是否只问一轮且问到冷暖，gym、boss 是否直接写；无人值守时回报里是否列出假设。首次在 Herdr App 派 codex / grok 时核对：codex 带 --no-daemon --approve-for-me 不弹审批、`/status` 怎么显示自动审核；grok 是否向 hc 上报状态（不报就不能用该入口）。
