@@ -68,8 +68,8 @@
 
 ## 上次会话
 
-- [2026-12-04] main，disco-elysium-narrative 的 SKILL.md 加第 1 步「对齐」、安慰度让给用户、终端交付加一行假设，cases.md 写明哪几条会提问。make check 通过，已 make install；只做了逐条静态核对，没有实跑成稿，也没跑盲评。未推送。
+- [2026-12-04] main，disco-elysium-narrative 的 SKILL.md 加第 1 步「对齐」（事实、落点、冷暖各一条算缺的检验）、冷暖让给用户并落到场景正文、终端交付加一行假设，cases.md 写明哪几条会提问。make check 通过，已 make install。无人值守实跑 newyear 一篇（sonnet）：没提问、回报列了三条假设、冷暖沿用抽签，稿件 /tmp/de-align。有人可问的一支没实跑，没跑盲评。未推送。
 
 ## 下次运行
 
-- [2026-12-04] disco-elysium-narrative「对齐」待实测：有人可问时 newyear、ex 是否只问一轮且问到冷暖，gym、boss 是否直接写；无人值守时回报里是否列出假设。首次在 Herdr App 派 codex / grok 时核对：codex 带 --no-daemon --approve-for-me 不弹审批、`/status` 怎么显示自动审核；grok 是否向 hc 上报状态（不报就不能用该入口）。
+- [2026-12-04] disco-elysium-narrative「对齐」待实测有人可问的一支：newyear、ex 是否只问一轮且问到冷暖，gym、boss 是否直接写。首次在 Herdr App 派 codex / grok 时核对：codex 带 --no-daemon --approve-for-me 不弹审批、`/status` 怎么显示自动审核；grok 是否向 hc 上报状态（不报就不能用该入口）。
