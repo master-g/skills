@@ -1,0 +1,564 @@
+#!/usr/bin/env python3
+"""Bootstrap & reconcile a project's multi-agent context files (Claude Code, Codex, Antigravity).
+
+Idempotent — safe to run on every invocation. It guarantees that:
+  1. A single *source-of-truth* context file (`AGENTS.md`) exists with every `## ` section
+     of assets/AGENTS.template.md (the template is the only place section text lives);
+     the seven REQUIRED_SECTIONS must be filled with real facts.
+  2. CLAUDE.md is the one-line `@AGENTS.md` import so Claude Code reads the same
+     content in every version/config; no symlinks are created.
+  3. GEMINI.md is converged into AGENTS.md and removed (Antigravity reads AGENTS.md
+     directly and loads both files cumulatively if GEMINI.md remains).
+  4. PROJECT_MEMORY.md exists with its four sections.
+  5. The 「项目记忆 (回写约定)」 block matches the template (the skill owns that text):
+     missing -> appended; same text -> end marker added; marked block (including legacy
+     `bootstrap-claude convention vN` markers) -> replaced, in-block lines missing from
+     the new template printed; template-prefixed block -> end marker inserted before its
+     trailing custom text; a diverged legacy block -> reported, replaced only with
+     --upgrade-convention.
+
+Layout (AGENTS.md is always the source of truth; CLAUDE.md is `@AGENTS.md`; no GEMINI.md):
+  - None exist / only lone @AGENTS.md pointer             -> create AGENTS.md from template, write CLAUDE.md pointer
+  - Only AGENTS.md (real)                                 -> write CLAUDE.md pointer (clean redundant GEMINI.md symlink)
+  - Only CLAUDE.md (real)                                 -> migrate content to AGENTS.md, write CLAUDE.md pointer
+  - Only GEMINI.md (real)                                 -> migrate content to AGENTS.md, remove GEMINI.md, write pointer
+  - 2+ independent real files (AGENTS/CLAUDE/GEMINI)      -> CONFLICT, refuse unless --resolve-conflict given
+
+Existing real files are never overwritten — missing sections are appended,
+present content is left untouched.
+"""
+import argparse
+import os
+import re
+import sys
+from pathlib import Path
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(SCRIPT_DIR))
+from memory import check_memory, DEFAULT_MAX_BYTES  # noqa: E402
+
+ASSETS = SCRIPT_DIR.parent / "assets"
+TEMPLATE_FILE = "AGENTS.template.md"
+REQUIRED_SECTIONS = ["技术栈", "导航", "命令", "工作流与陷阱", "代码风格", "禁止文件", "审查规则"]
+# Canonical section -> lowercase aliases. Matching is substring, case-insensitive,
+# against any heading line. Chinese names are the template's; English names cover
+# the common AGENTS.md vocabulary (see memory.py REPLACE_SECTIONS for the precedent).
+SECTION_ALIASES = {
+    "技术栈": ["技术栈", "tech stack", "technology stack", "stack"],
+    "导航": ["导航", "navigation", "repo map", "where things live", "architecture", "directory layout"],
+    "工作流与陷阱": ["工作流与陷阱", "工作流", "陷阱", "workflow", "gotchas", "pitfalls"],
+    "命令": ["命令", "commands", "scripts", "build and test", "build & test"],
+    "代码风格": ["代码风格", "code style", "coding style", "style guide", "conventions"],
+    "禁止文件": ["禁止文件", "do not edit", "protected files", "forbidden files", "never edit"],
+    "审查规则": ["审查规则", "code review", "review rules", "reviewing", "pull request", "merge rules"],
+}
+
+
+def match_section(heading: str, canonical: str) -> bool:
+    """Does this heading line name the canonical section (by any alias)?"""
+    h = heading.lstrip("#").strip().lower()
+    return any(a in h for a in SECTION_ALIASES[canonical])
+
+
+PLACEHOLDER = "_待填写_"
+DEFAULT_MAX_LINES = 200           # Claude Code docs: keep each root context file under ~200 lines
+DEFAULT_MAX_CONTEXT_BYTES = 24000 # Antigravity hard cap per rule file (24,000 B); also safely under Codex's 32 KiB total
+
+MEMORY_LINK = "PROJECT_MEMORY.md"
+CONV_HEADING_RE = re.compile(r"^##\s+.*(项目记忆|回写约定|project memory|writeback).*$", re.M | re.I)
+CONV_MARKER_RE = re.compile(r"^<!-- bootstrap-(?:claude|agents) convention v\d+ -->[ \t]*$", re.M)
+
+
+def load_template(name: str) -> str:
+    return (ASSETS / name).read_text(encoding="utf-8")
+
+
+def ultimate(p: Path):
+    """The real file `p` resolves to (following symlinks), or None if it is
+    missing, dangling, or not a regular file."""
+    try:
+        rp = p.resolve()
+    except OSError:
+        return None
+    return rp if rp.is_file() else None
+
+
+IMPORT_RE = re.compile(r"^@(?:\./)?AGENTS\.md\s*$")
+POINTER_TEXT = "@AGENTS.md\n"
+
+
+def is_import_pointer(p: Path) -> bool:
+    """True if `p` is a regular (non-symlink) file whose only non-blank,
+    non-comment content is the single line `@AGENTS.md` — Claude Code's
+    documented way to read AGENTS.md through CLAUDE.md."""
+    if p.is_symlink() or not p.is_file():
+        return False
+    lines = [l.strip() for l in p.read_text(encoding="utf-8").splitlines()]
+    lines = [l for l in lines if l and not l.startswith("<!--")]
+    return len(lines) == 1 and bool(IMPORT_RE.match(lines[0]))
+
+
+def resolve_pointer(p: Path, agents: Path):
+    """The real content file `p` stands for: an `@AGENTS.md` import resolves to
+    `agents`, a symlink is followed, a regular file is itself. None if missing,
+    dangling, or not a regular file."""
+    if is_import_pointer(p):
+        return ultimate(agents)
+    return ultimate(p)
+
+
+def heading_present(text: str, canonical: str) -> bool:
+    for line in text.splitlines():
+        s = line.lstrip()
+        if s.startswith("#") and match_section(s, canonical):
+            return True
+    return False
+
+
+def render(template_name: str, project_name: str) -> str:
+    return load_template(template_name).replace("{{PROJECT_NAME}}", project_name)
+
+
+def template_sections() -> dict:
+    """Ordered {title: block} for every `## ` section of AGENTS.template.md.
+    The template is the single source of truth for section text."""
+    blocks, title, buf = {}, None, []
+    for line in load_template(TEMPLATE_FILE).splitlines():
+        m = re.match(r"^##\s+(.*)$", line)
+        if m:
+            if title:
+                blocks[title] = "\n".join(buf).rstrip("\n") + "\n"
+            title, buf = m.group(1).strip(), [line]
+        elif title:
+            buf.append(line)
+    if title:
+        blocks[title] = "\n".join(buf).rstrip("\n") + "\n"
+    return blocks
+
+
+def section_present(text: str, title: str) -> bool:
+    """The memory-writeback section is identified by its link, others by heading keyword."""
+    if MEMORY_LINK in title or "项目记忆" in title:
+        return MEMORY_LINK in text
+    return heading_present(text, title)
+
+
+def template_convention() -> str:
+    """The skill-owned writeback block: heading line through the end marker."""
+    for title, block in template_sections().items():
+        if "项目记忆" in title or "回写约定" in title:
+            return block
+    raise RuntimeError(f"{TEMPLATE_FILE} has no 项目记忆 section")
+
+
+def _norm_body(block: str) -> str:
+    lines = block.split("\n")[1:]  # drop heading; marker lines are boundary, not content
+    lines = [l.rstrip() for l in lines if not CONV_MARKER_RE.match(l)]
+    return "\n".join(lines).strip("\n")
+
+
+def convention_state(text: str) -> dict:
+    """{state, start, end, marked}. state in
+    missing   - no memory link and no heading: append the block
+    unmanaged - memory link present but no writeback heading: report only
+    latest    - body equals the template
+    outdated  - body differs; marked=True means the block is bounded by the end
+                marker (lossless auto-upgrade), else legacy (whole section)"""
+    m = CONV_HEADING_RE.search(text)
+    if not m:
+        return {"state": "unmanaged" if MEMORY_LINK in text else "missing"}
+    start = m.start()
+    after = text[m.end():]
+    mk = CONV_MARKER_RE.search(after)
+    nh = re.search(r"^## ", after, re.M)
+    if mk and (not nh or mk.start() < nh.start()):
+        end, marked = m.end() + mk.end(), True
+    else:
+        end, marked = (m.end() + nh.start()) if nh else len(text), False
+    old = text[start:end]
+    tpl = template_convention()
+    state = "latest" if _norm_body(old) == _norm_body(tpl) else "outdated"
+    return {"state": state, "start": start, "end": end, "marked": marked, "old": old}
+
+
+def ensure_convention(truth: Path, actions: list, upgrade: bool):
+    """Keep the writeback block current. Marked blocks are replaced and any in-block lines
+    missing from the new template are printed; template-prefixed blocks get the end marker
+    inserted before their trailing custom text; a legacy block that diverged is replaced only
+    with --upgrade-convention, and the old text is printed."""
+    text = truth.read_text(encoding="utf-8")
+    st = convention_state(text)
+    tpl = template_convention()
+    if st["state"] == "missing":
+        text = text.rstrip("\n") + "\n\n" + tpl
+        truth.write_text(text, encoding="utf-8")
+        actions.append(f"convention: appended to {truth.name}")
+        return
+    if st["state"] == "unmanaged":
+        actions.append(f"convention: unmanaged — {truth.name} mentions {MEMORY_LINK} but has no "
+                       "「项目记忆 (回写约定)」 heading; add the template block by hand if wanted")
+        return
+    if st["state"] == "latest":
+        if st["marked"]:
+            actions.append("convention: latest")
+            return
+        # same text, no marker yet: insert the marker so future upgrades are bounded
+        new = text[:st["start"]] + tpl.rstrip("\n") + "\n" + text[st["end"]:]
+        truth.write_text(new, encoding="utf-8")
+        actions.append("convention: latest (end marker added)")
+        return
+    old_body, tpl_body = _norm_body(st["old"]), _norm_body(tpl)
+    if st["marked"] or old_body.startswith(tpl_body):
+        # bounded, or an old template copy with custom text appended after it
+        rem = "" if st["marked"] else old_body[len(tpl_body):].strip("\n")
+        custom = ("\n" + rem + "\n") if rem else ""  # one blank line, then the project's own text
+        new = text[:st["start"]] + tpl.rstrip("\n") + "\n" + custom + text[st["end"]:]
+        truth.write_text(new, encoding="utf-8")
+        tpl_lines = set(tpl_body.splitlines())
+        dropped = [l for l in old_body.splitlines() if l.strip() and l not in tpl_lines]
+        if st["marked"] and dropped:
+            actions.append("convention: upgraded (marked block replaced; text after the end marker kept). "
+                           "These old in-block lines are not in the new template — re-add any that are "
+                           "your own AFTER the end marker:\n" + "\n".join("    " + l for l in dropped))
+        elif st["marked"]:
+            actions.append("convention: upgraded (marked block replaced; text after the end marker kept)")
+        else:
+            actions.append("convention: upgraded (end marker inserted; custom text after the template kept)")
+        return
+    if not upgrade:
+        actions.append("convention: OUTDATED (legacy block, not marked) — read the section, then "
+                       "re-run with --upgrade-convention; the old text is printed on replacement")
+        return
+    new = text[:st["start"]] + tpl + text[st["end"]:]
+    truth.write_text(new, encoding="utf-8")
+    actions.append("convention: upgraded (legacy block replaced; old text below — re-add any "
+                   "custom lines AFTER the end marker)\n" + st["old"].rstrip("\n"))
+
+
+def ensure_claude_pointer(root: Path, actions: list):
+    """CLAUDE.md is always the one-line `@AGENTS.md` import: a plain text file
+    (survives Windows checkouts without core.symlinks) that Claude Code expands at
+    launch. A legacy symlink is replaced; a correct pointer is left alone."""
+    claude = root / "CLAUDE.md"
+    if is_import_pointer(claude):
+        return
+    if claude.is_symlink():
+        claude.unlink()
+        claude.write_text(POINTER_TEXT, encoding="utf-8")
+        actions.append("pointer: CLAUDE.md symlink replaced with @AGENTS.md import")
+        return
+    if not claude.exists():
+        claude.write_text(POINTER_TEXT, encoding="utf-8")
+        actions.append("pointer: CLAUDE.md -> @AGENTS.md")
+        return
+    # A regular CLAUDE.md with content can only reach here if main() left it (it never should).
+    actions.append("WARNING: CLAUDE.md is a regular file with content and was left untouched")
+
+
+def ensure_sections(truth: Path, project_name: str, actions: list):
+    """Ensure the truth file has the seven required sections + memory link.
+    Empty file -> full template. Non-empty -> append only what's missing."""
+    text = truth.read_text(encoding="utf-8") if truth.exists() else ""
+    if not text.strip():
+        truth.write_text(render(TEMPLATE_FILE, project_name), encoding="utf-8")
+        actions.append(f"wrote template into {truth.name} (was empty)")
+        return
+
+    appended, additions = [], []
+    for title, block in template_sections().items():
+        if "项目记忆" in title or "回写约定" in title:
+            continue  # owned by ensure_convention
+        if not section_present(text, title):
+            additions.append("\n" + block)
+            appended.append(title)
+    if additions:
+        m = CONV_HEADING_RE.search(text)
+        if m:
+            # keep the writeback block last: new sections go before it, not after it
+            head = text[:m.start()].rstrip("\n") + "\n"
+            text = head + "".join(additions) + "\n" + text[m.start():]
+        else:
+            if not text.endswith("\n"):
+                text += "\n"
+            text += "".join(additions)
+        truth.write_text(text, encoding="utf-8")
+        actions.append(f"appended missing sections to {truth.name}: {', '.join(appended)}")
+    else:
+        actions.append(f"{truth.name} already has all required sections (left untouched)")
+
+
+def ensure_memory(root: Path, project_name: str, actions: list):
+    memory = root / "PROJECT_MEMORY.md"
+    if ultimate(memory) is None:
+        if memory.is_symlink():
+            memory.unlink()
+        memory.write_text(render("PROJECT_MEMORY.template.md", project_name), encoding="utf-8")
+        actions.append("created PROJECT_MEMORY.md")
+    else:
+        actions.append("PROJECT_MEMORY.md already exists (left untouched)")
+
+
+def section_bodies(text: str) -> dict:
+    """Map each `## ` section title -> its body lines (deeper headings included)."""
+    bodies, current = {}, None
+    for line in text.splitlines():
+        m = re.match(r"^(#{1,6})\s+(.*)$", line)
+        if m and len(m.group(1)) == 2:
+            current = m.group(2).strip()
+            bodies[current] = []
+            continue
+        if m and len(m.group(1)) == 1:
+            current = None
+            continue
+        if current is not None:
+            bodies[current].append(line)
+    return bodies
+
+
+def section_state(body: list) -> str:
+    """'已填写' | '占位符' | '空'. HTML comment lines are hints, not content."""
+    content = [l for l in body if l.strip() and not l.strip().startswith("<!--")]
+    if not content:
+        return "空"
+    if all(PLACEHOLDER in l for l in content):
+        return "占位符"
+    return "已填写"
+
+
+def cmd_validate(
+    root: Path,
+    max_bytes: int,
+    max_lines: int = DEFAULT_MAX_LINES,
+    max_context_bytes: int = DEFAULT_MAX_CONTEXT_BYTES,
+) -> int:
+    """Read-only quality check. Returns the number of FAILs."""
+    checks = []  # (status: "PASS" | "WARN" | "FAIL", message: str)
+    claude, agents, gemini = root / "CLAUDE.md", root / "AGENTS.md", root / "GEMINI.md"
+    cu, au, gu = resolve_pointer(claude, agents), ultimate(agents), ultimate(gemini)
+
+    independent = []
+    if au is not None:
+        independent.append(("AGENTS.md", au))
+    if cu is not None and cu != au:
+        independent.append(("CLAUDE.md", cu))
+    if gu is not None and gu != au and gu != cu:
+        independent.append(("GEMINI.md", gu))
+
+    if len(independent) > 1:
+        names = "、".join(name for name, _ in independent)
+        checks.append(("FAIL", f"{names} 指向不同内容 (CONFLICT)"))
+        truth = None
+    else:
+        truth = au
+        if truth is None:
+            checks.append(("FAIL", "缺少上下文文件 AGENTS.md — 先运行 bootstrap"))
+        else:
+            pointer_ok = True
+            if cu != truth:
+                checks.append(("FAIL", "CLAUDE.md 缺失或不是指向 AGENTS.md 的 @AGENTS.md 导入"))
+                pointer_ok = False
+            if gemini.exists() or gemini.is_symlink():
+                checks.append(("FAIL", "根目录存在冗余 GEMINI.md（Antigravity 直接读取 AGENTS.md，先运行 bootstrap 收敛）"))
+                pointer_ok = False
+            if pointer_ok:
+                checks.append(("PASS", "指向一致: 真实文件为 AGENTS.md，CLAUDE.md 为 @AGENTS.md 导入，无冗余 GEMINI.md"))
+
+    if (root / "AGENTS.override.md").exists():
+        checks.append(("WARN", "根目录存在 AGENTS.override.md：Codex 会优先读它并忽略同目录的 AGENTS.md"))
+
+    if truth is not None:
+        text = truth.read_text(encoding="utf-8")
+        n_lines = len(text.splitlines())
+        n_bytes = len(text.encode("utf-8"))
+        checks.append((
+            "PASS" if n_lines <= max_lines else "FAIL",
+            f"{truth.name}: {n_lines} 行 (max {max_lines}；超长降低遵循度，模块专属内容移到子目录文件或 docs/ 并在「导航」注明路径)",
+        ))
+        checks.append((
+            "PASS" if n_bytes <= max_context_bytes else "FAIL",
+            f"{truth.name}: {n_bytes} B (max {max_context_bytes}；Antigravity 单文件上限 24 KB，Codex 合并上限 32 KiB)",
+        ))
+        bodies = section_bodies(text)
+        for section in REQUIRED_SECTIONS:
+            hit = next((t for t in bodies if match_section(t, section)), None)
+            if hit is None:
+                checks.append(("FAIL", f"{section}: 缺失"))
+            else:
+                state = section_state(bodies[hit])
+                label = section if hit == section else f"{section} (匹配 ## {hit})"
+                checks.append(("PASS" if state == "已填写" else "FAIL", f"{label}: {state}"))
+        st = convention_state(text)
+        label = st["state"] + ("" if st["state"] != "outdated" else (" (marked)" if st["marked"] else " (legacy)"))
+        checks.append(("PASS" if st["state"] == "latest" else "FAIL", f"项目记忆 (回写约定): {label}"))
+
+    memory = root / "PROJECT_MEMORY.md"
+    if ultimate(memory) is None:
+        checks.append(("FAIL", "PROJECT_MEMORY.md: 缺失"))
+    else:
+        for ok, msg in check_memory(memory.read_text(encoding="utf-8"), max_bytes):
+            checks.append(("PASS" if ok else "FAIL", f"PROJECT_MEMORY.md: {msg.strip()}"))
+
+    fails = sum(1 for st, _ in checks if st == "FAIL")
+    warns = sum(1 for st, _ in checks if st == "WARN")
+    print(f"validate: {root}")
+    for st, msg in checks:
+        print(f"  {st} {msg}")
+    if fails:
+        tail = f" ({warns} WARN)" if warns else ""
+        print(f"result: {fails} FAIL{tail}")
+    elif warns:
+        print(f"result: all PASS ({warns} WARN)")
+    else:
+        print("result: all PASS")
+    return fails
+
+
+def _backup_file(path: Path) -> Path:
+    bak = path.with_suffix(path.suffix + ".bak")
+    os.replace(path, bak)
+    return bak
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--dir", default=".", help="workspace directory (default: cwd)")
+    ap.add_argument("--project-name", default=None,
+                    help="name used in templates (default: directory name)")
+    ap.add_argument("--resolve-conflict", choices=["claude", "agents", "gemini"], default=None,
+                    help="when two or more of AGENTS.md / CLAUDE.md / GEMINI.md are independent "
+                         "real files, pick whose content becomes AGENTS.md; the others are backed "
+                         "up to *.bak, CLAUDE.md becomes the one-line @AGENTS.md import, and "
+                         "GEMINI.md is removed")
+    ap.add_argument("--upgrade-convention", action="store_true",
+                    help="replace a legacy (unmarked, diverged) 回写约定 block with the template "
+                         "version; marked blocks upgrade automatically without this flag")
+    ap.add_argument("--validate", action="store_true",
+                    help="read-only quality check: section fill state, pointer consistency, "
+                         "context file line & byte gates, PROJECT_MEMORY.md size gate; exits 1 on any FAIL")
+    ap.add_argument("--max-lines", type=int, default=DEFAULT_MAX_LINES,
+                    help=f"context file line limit used by --validate (default {DEFAULT_MAX_LINES})")
+    ap.add_argument("--max-context-bytes", type=int, default=DEFAULT_MAX_CONTEXT_BYTES,
+                    help=f"context file byte limit used by --validate (default {DEFAULT_MAX_CONTEXT_BYTES})")
+    ap.add_argument("--max-bytes", type=int, default=DEFAULT_MAX_BYTES,
+                    help=f"PROJECT_MEMORY.md byte limit used by --validate (default {DEFAULT_MAX_BYTES})")
+    args = ap.parse_args()
+
+    root = Path(args.dir).resolve()
+    if not root.is_dir():
+        print(f"ERROR: not a directory: {root}", file=sys.stderr)
+        sys.exit(1)
+    if args.validate:
+        sys.exit(1 if cmd_validate(root, args.max_bytes, args.max_lines, args.max_context_bytes) else 0)
+
+    project_name = args.project_name or root.name
+    claude = root / "CLAUDE.md"
+    agents = root / "AGENTS.md"
+    gemini = root / "GEMINI.md"
+    actions: list = []
+
+    cu = resolve_pointer(claude, agents)
+    au = ultimate(agents)
+    gu = ultimate(gemini)
+
+    # Legacy symlink: AGENTS.md -> CLAUDE.md or AGENTS.md -> GEMINI.md
+    if agents.is_symlink() and au is not None:
+        if au == ultimate(claude) and claude.is_file() and not claude.is_symlink():
+            agents.unlink()
+            au = None
+        elif au == ultimate(gemini) and gemini.is_file() and not gemini.is_symlink():
+            agents.unlink()
+            au = None
+
+    # Deduplicated independent real content files
+    sources = {}
+    if au is not None:
+        sources["agents"] = (agents, au)
+    if cu is not None and cu != au:
+        sources["claude"] = (claude, cu)
+    if gu is not None and gu != au and gu != cu:
+        sources["gemini"] = (gemini, gu)
+
+    if len(sources) >= 2:
+        choices = "|".join(sources.keys())
+        if not args.resolve_conflict:
+            listing = "\n".join(f"  {p.name} -> {rp}" for p, rp in sources.values())
+            print(
+                "CONFLICT: multiple independent context files exist with different content.\n"
+                f"{listing}\n"
+                f"Refusing to guess. Re-run with --resolve-conflict {choices} to pick whose "
+                "content becomes AGENTS.md (others are backed up to *.bak; CLAUDE.md becomes "
+                "the one-line @AGENTS.md import; GEMINI.md is removed).",
+                file=sys.stderr,
+            )
+            sys.exit(2)
+        if args.resolve_conflict not in sources:
+            print(
+                f"ERROR: --resolve-conflict {args.resolve_conflict} is not one of the conflicting "
+                f"files ({choices}).",
+                file=sys.stderr,
+            )
+            sys.exit(2)
+        winner = args.resolve_conflict
+        backups = []
+        for key, (p, _) in list(sources.items()):
+            if key != winner:
+                bak = _backup_file(p)
+                backups.append(f"{p.name} -> {bak.name}")
+        if winner != "agents":
+            if agents.is_symlink():
+                agents.unlink()
+            winner_path = sources[winner][0]
+            os.replace(winner_path, agents)
+            actions.append(
+                f"CONFLICT resolved: backed up {', '.join(backups)}; "
+                f"{winner_path.name} content moved to AGENTS.md"
+            )
+        else:
+            actions.append(f"CONFLICT resolved: backed up {', '.join(backups)}")
+    elif "claude" in sources:
+        if agents.is_symlink():
+            agents.unlink()
+        if gemini.is_symlink():
+            gemini.unlink()
+            actions.append("cleaned: removed GEMINI.md symlink")
+        os.replace(claude, agents)
+        actions.append("migrated: CLAUDE.md content moved to AGENTS.md (AGENTS.md is the source of truth)")
+    elif "gemini" in sources:
+        if agents.is_symlink():
+            agents.unlink()
+        os.replace(gemini, agents)
+        actions.append(
+            "migrated: GEMINI.md content moved to AGENTS.md "
+            "(removed GEMINI.md; Antigravity reads AGENTS.md directly)"
+        )
+    elif "agents" not in sources:
+        # Nothing real anywhere (fresh dir, dangling symlinks, or a lone @AGENTS.md pointer).
+        if agents.is_symlink():
+            agents.unlink()
+        agents.write_text(render(TEMPLATE_FILE, project_name), encoding="utf-8")
+        actions.append("created AGENTS.md from template")
+
+    if gemini.is_symlink():
+        gemini.unlink()
+        actions.append("cleaned: removed redundant GEMINI.md symlink (Antigravity reads AGENTS.md directly)")
+
+    truth = ultimate(agents)
+
+    ensure_claude_pointer(root, actions)
+    ensure_sections(truth, project_name, actions)
+    ensure_convention(truth, actions, args.upgrade_convention)
+    ensure_memory(root, project_name, actions)
+
+    if (root / "AGENTS.override.md").exists():
+        actions.append(
+            "WARNING: AGENTS.override.md exists — Codex ignores AGENTS.md in the same directory "
+            "while an override file is present"
+        )
+
+    print(f"source of truth: {truth.name}")
+    for a in actions:
+        print(f"  - {a}")
+
+
+if __name__ == "__main__":
+    main()

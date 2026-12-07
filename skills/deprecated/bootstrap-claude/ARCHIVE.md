@@ -2,10 +2,13 @@
 name: bootstrap-claude
 license: MIT
 disable-model-invocation: true
-description: 创建或修复项目的 CLAUDE.md、AGENTS.md 与 PROJECT_MEMORY.md，或按要求维护项目记忆。
+deprecated: true
+description: "DEPRECATED — 已由兼顾 Claude Code、Codex 与 Antigravity 的 bootstrap-agents 取代。原用途：创建或修复项目的 CLAUDE.md、AGENTS.md 与 PROJECT_MEMORY.md，或按要求维护项目记忆。"
 ---
 
-# bootstrap-claude
+# bootstrap-claude (DEPRECATED)
+
+> **历史档案，不是活动技能入口。** 本文件改名后不再作为 SKILL.md 发现。替代技能是 `bootstrap-agents`（见 `skills/bootstrap-agents/SKILL.md`）。
 
 维护进仓库、供团队和任何 agent 共享的项目上下文：CLAUDE.md / AGENTS.md 记录操作事实，PROJECT_MEMORY.md 记录无法从代码或 Git 推导的决策与失败原因。它与 Claude Code 的个人自动记忆互不替代。
 

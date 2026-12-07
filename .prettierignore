@@ -1,2 +1,5 @@
 # 上游原样的第三方资源（压缩产物、语言规则表），不做格式化
 skills/*/assets/vendor/
+# eval 夹具（含占位文件与精确字节基线）与已弃用历史档案保持原样
+skills/*/evals/files/
+skills/deprecated/

@@ -10,7 +10,7 @@
 <!-- 使用的语言、框架、工具链、版本约束。例: Python 3.12 / FastAPI / uv / Postgres 16 -->
 
 - 内容仓库：Agent Skills 约定的 Markdown 技能文档，无构建产物。
-- 工具链：Node（当前 v26，`scripts/check-skills.mjs` 只用标准库）+ Python 3 标准库脚本（如 `skills/bootstrap-claude/scripts/`，无第三方依赖，未装 pytest）。
+- 工具链：Node（当前 v26，`scripts/check-skills.mjs` 只用标准库）+ Python 3 标准库脚本（如 `skills/bootstrap-agents/scripts/`，无第三方依赖，未装 pytest）。
 - devDependencies 仅 prettier / husky / lint-staged，由 `npm install` 的 `prepare` 装好 git 钩子。
 
 ## 导航
@@ -20,7 +20,7 @@
 - 每个技能在 `skills/<name>/`，入口 `SKILL.md`，按需有 `references/`、`assets/`、`scripts/`、`evals/`；弃用的在 `skills/deprecated/<name>/ARCHIVE.md`。
 - `README.md` 是技能清单；`Makefile` 收敛所有操作（`make help`）；`scripts/check-skills.mjs` 是文档门禁。
 - `plans/` 是 improve 技能产出的执行计划（索引在 `plans/README.md`）；`docs/plans`、`docs/research` 是更早的计划与调研。
-- `skills/bootstrap-claude/evals/files/**` 下的 CLAUDE.md / AGENTS.md 是 eval 夹具，不是本仓库的指令文件。
+- `skills/bootstrap-agents/evals/files/**` 下的 CLAUDE.md / AGENTS.md 是 eval 夹具，不是本仓库的指令文件。
 - 仓库小，搜索限定 `skills/` 即可；`node_modules/` 已被 `.gitignore`。
 
 ## 命令
@@ -29,7 +29,7 @@
 
 - 安装依赖: `npm install`（只装格式化与钩子）
 - 构建: 无
-- 测试: 无统一测试；带脚本的技能自带 `python3 skills/<name>/scripts/test_*.py`（如 bootstrap-claude 的 `test_setup_context.py`、`test_memory.py`，各打印 `…: ok`）；farm 的脚本在技能根目录，测试是 `python3 skills/farm/test_subagent.py`；tufte-reader 的测试在 `tests/` 目录，用 `python3 -m unittest discover -s skills/tufte-reader/tests`
+- 测试: 无统一测试；带脚本的技能自带 `python3 skills/<name>/scripts/test_*.py`（如 bootstrap-agents 的 `test_setup_context.py`、`test_memory.py`，各打印 `…: ok`）；farm 的脚本在技能根目录，测试是 `python3 skills/farm/test_subagent.py`；tufte-reader 的测试在 `tests/` 目录，用 `python3 -m unittest discover -s skills/tufte-reader/tests`
 - Lint / 格式化: `make check`（引用与链接检查，加项目记忆门禁）；`npx prettier --write <file>`
 - 安装到本机: `make install SKILL=<name> SOURCE=.`；列出可用技能 `make list`
 
@@ -85,9 +85,9 @@
 - 本次确认的决策追加到「已验证的事实」，走不通的路径及原因追加到「失败尝试」；每条一行，写结论、原因和来源或适用范围。能从 `git log`、代码或计划文档 30 秒内推出来的（commit SHA、进度状态、计划内容）不写，只留一行指向证据目录。
 - 同主题已有条目就改写它，不追加；结论被推翻就删旧条。写不进两行的长期知识搬进 docs/ 后只留一行指针；反复出现或每次会话都要先知道的陷阱，晋升到本文件「工作流与陷阱」后从记忆里删掉。
 - 每条从「已验证的事实」「失败尝试」消失的条目，在「上次会话」里写一行 `移出：<条目开头> → <去向>`。去向是文件路径（可带「节名」）、`并入 <现存条目的开头>` 或 `作废（原因）`；同主题的改写不用写。
-- 结束前核对门槛：全文 ≤ 24 KB，单行 ≤ 300 字符，改写节各一块。超限时先晋升规则，再搬出、合并，最后作废已过期的条目。装了 bootstrap-claude 技能的会话用它的 `scripts/memory.py check` 校验门槛和每条消失条目的去向，`compact` 只压改写节；追加节条目由人处理，脚本不自动删。
+- 结束前核对门槛：全文 ≤ 24 KB，单行 ≤ 300 字符，改写节各一块。超限时先晋升规则，再搬出、合并，最后作废已过期的条目。装了 bootstrap-agents 技能的会话用它的 `scripts/memory.py check` 校验门槛和每条消失条目的去向，`compact` 只压改写节；追加节条目由人处理，脚本不自动删。
 
-<!-- bootstrap-claude convention v4 -->
+<!-- bootstrap-agents convention v5 -->
 
 ## Agent skills
 

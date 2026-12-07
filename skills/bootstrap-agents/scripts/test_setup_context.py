@@ -1,0 +1,259 @@
+#!/usr/bin/env python3
+"""Fails if layout convergence, convention upgrade, or validation in setup_context.py breaks.
+Run: python3 test_setup_context.py"""
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import setup_context as sc
+
+TPL = sc.template_convention()
+assert TPL.rstrip("\n").endswith("-->"), "template convention must end with the marker"
+assert "<!-- bootstrap-agents convention v" in TPL, "template convention must carry bootstrap-agents marker"
+
+
+def run_proc(d, *flags):
+    return subprocess.run(
+        [sys.executable, str(HERE / "setup_context.py"), "--dir", str(d), *flags],
+        capture_output=True,
+        text=True,
+    )
+
+
+def run(d, *flags):
+    return run_proc(d, *flags).stdout
+
+
+BASE = (
+    "# x\n\n## 技术栈\n- go\n\n## 导航\n- src/\n\n## 命令\n- make\n\n"
+    "## 工作流与陷阱\n- push 前先问\n\n## 代码风格\n- fmt\n\n"
+    "## 禁止文件\n- dist\n\n## 审查规则\n- ci\n\n"
+)
+
+with tempfile.TemporaryDirectory() as tmp:
+    d = Path(tmp)
+    # fresh dir -> created from template, marker present, CLAUDE.md pointer written, no GEMINI.md
+    out = run(d)
+    assert "created AGENTS.md from template" in out, out
+    assert sc.convention_state((d / "AGENTS.md").read_text())["state"] == "latest"
+    assert (d / "CLAUDE.md").read_text() == "@AGENTS.md\n"
+    assert not (d / "GEMINI.md").exists()
+
+with tempfile.TemporaryDirectory() as tmp:
+    d = Path(tmp)
+    f = d / "AGENTS.md"
+    # legacy diverged block: reported, untouched without flag; replaced (old text printed) with flag
+    f.write_text(BASE + "## 项目记忆 (回写约定)\n跨会话信息记录在 [PROJECT_MEMORY.md](./PROJECT_MEMORY.md)。完成任务后回写。\n")
+    out = run(d)
+    assert "OUTDATED (legacy" in out and "完成任务后回写" in f.read_text(), out
+    out = run(d, "--upgrade-convention")
+    t = f.read_text()
+    assert "完成任务后回写" in out and "完成任务后回写" not in t and t.rstrip().endswith("-->") and "- go" in t, out
+    assert sc.convention_state(t)["state"] == "latest"
+
+with tempfile.TemporaryDirectory() as tmp:
+    d = Path(tmp)
+    f = d / "AGENTS.md"
+    # legacy bootstrap-claude marked block + custom text after marker -> lossless auto upgrade to bootstrap-agents
+    f.write_text(BASE + "## 项目记忆 (回写约定)\n旧正文\n<!-- bootstrap-claude convention v4 -->\n\n自定义补充段\n")
+    out = run(d)
+    t = f.read_text()
+    assert "upgraded" in out and "旧正文" not in t and "自定义补充段" in t and "memory.py check" in t, out
+    assert "<!-- bootstrap-agents convention v" in t and "bootstrap-claude convention" not in t, t
+    assert t.index("-->") < t.index("自定义补充段")
+
+with tempfile.TemporaryDirectory() as tmp:
+    d = Path(tmp)
+    f = d / "AGENTS.md"
+    # project-custom lines INSIDE a marked block (before the marker) are dropped on upgrade,
+    # but printed so the operator can re-add them; lines that match the template are not printed
+    tpl_first = TPL.split("\n")[2]
+    f.write_text(
+        BASE
+        + "## 项目记忆 (回写约定)\n\n"
+        + tpl_first
+        + "\n\n@PROJECT_MEMORY.md\n\n"
+        "回写按 PR 合并后的状态写。\n<!-- bootstrap-claude convention v2 -->\n\n标记后的段落\n"
+    )
+    out = run(d)
+    t = f.read_text()
+    assert "upgraded" in out and "AFTER the end marker" in out, out
+    assert "@PROJECT_MEMORY.md" in out and "回写按 PR 合并后的状态写。" in out, out
+    assert out.count(tpl_first) == 0, out
+    assert "@PROJECT_MEMORY.md" not in t and "标记后的段落" in t and sc.convention_state(t)["state"] == "latest"
+
+with tempfile.TemporaryDirectory() as tmp:
+    d = Path(tmp)
+    f = d / "AGENTS.md"
+    # a missing required section is inserted BEFORE the convention block, which stays last
+    f.write_text(BASE.replace("## 导航\n- src/\n\n", "") + TPL + "\n标记后的段落\n")
+    out = run(d)
+    t = f.read_text()
+    assert "appended missing sections" in out and "导航" in out, out
+    assert t.index("## 导航") < t.index("## 项目记忆 (回写约定)") and "\n\n## 项目记忆" in t, t
+    assert t.rstrip().endswith("标记后的段落") and sc.convention_state(t)["state"] == "latest"
+
+with tempfile.TemporaryDirectory() as tmp:
+    d = Path(tmp)
+    f = d / "AGENTS.md"
+    # same text, no marker, custom trailing paragraph -> marker inserted before custom text (prefix rule)
+    body = TPL.rstrip("\n").rsplit("\n", 1)[0]
+    f.write_text(BASE + body + "\n\n事实写回速查:\n- 决策 → ADR\n")
+    out = run(d)
+    t = f.read_text()
+    assert "upgraded" in out and "-->\n\n事实写回速查" in t, out
+    assert sc.convention_state(t)["state"] == "latest"
+    before = t
+    out = run(d)
+    assert "convention: latest" in out and f.read_text() == before, out
+
+with tempfile.TemporaryDirectory() as tmp:
+    d = Path(tmp)
+    f = d / "AGENTS.md"
+    # unmanaged: mentions memory file, no heading -> reported, file untouched
+    f.write_text(BASE + "读 PROJECT_MEMORY.md 再开工。\n")
+    before = f.read_text()
+    out = run(d)
+    assert "unmanaged" in out and f.read_text() == before, out
+    assert "FAIL 项目记忆" in run(d, "--validate")
+
+BASE_EN = (
+    "# x\n\n## Tech Stack\n- go\n\n## Repo Map\n- src/\n\n## Commands\n- make\n\n"
+    "## Workflow\n- ask before push\n\n## Code Style\n- fmt\n\n"
+    "## Protected Files\n- dist\n\n## Code Review\n- ci\n\n"
+)
+
+with tempfile.TemporaryDirectory() as tmp:
+    d = Path(tmp)
+    f = d / "AGENTS.md"
+    # English headings are recognised by alias: nothing appended except the convention block
+    f.write_text(BASE_EN)
+    out = run(d)
+    t = f.read_text()
+    assert "already has all required sections" in out, out
+    assert "_待填写_" not in t and "## 技术栈" not in t, t
+    v = run(d, "--validate")
+    assert "缺失" not in v and "占位符" not in v, v
+    assert "技术栈 (匹配 ## Tech Stack): 已填写" in v, v
+
+with tempfile.TemporaryDirectory() as tmp:
+    d = Path(tmp)
+    # Firefox layout: AGENTS.md real + CLAUDE.md is the one-line import -> no CONFLICT, nothing rewritten
+    (d / "AGENTS.md").write_text(BASE)
+    (d / "CLAUDE.md").write_text("@AGENTS.md\n")
+    r = run_proc(d)
+    assert r.returncode == 0 and "source of truth: AGENTS.md" in r.stdout, r.stdout + r.stderr
+    assert (d / "CLAUDE.md").read_text() == "@AGENTS.md\n" and "pointer:" not in r.stdout
+    assert "指向一致" in run(d, "--validate")
+
+with tempfile.TemporaryDirectory() as tmp:
+    d = Path(tmp)
+    # legacy Claude layout: CLAUDE.md real + AGENTS.md symlink -> migrated, no symlink left anywhere
+    (d / "CLAUDE.md").write_text(BASE)
+    os.symlink("CLAUDE.md", d / "AGENTS.md")
+    out = run(d)
+    assert "migrated: CLAUDE.md content moved to AGENTS.md" in out, out
+    a, c = d / "AGENTS.md", d / "CLAUDE.md"
+    assert a.is_file() and not a.is_symlink() and "- go" in a.read_text()
+    assert c.is_file() and not c.is_symlink() and c.read_text() == "@AGENTS.md\n"
+    before = (a.read_text(), c.read_text())
+    run(d)
+    assert (a.read_text(), c.read_text()) == before
+
+with tempfile.TemporaryDirectory() as tmp:
+    d = Path(tmp)
+    # legacy Gemini layout: only GEMINI.md -> migrated to AGENTS.md, GEMINI.md removed, CLAUDE.md pointer written
+    (d / "GEMINI.md").write_text(BASE)
+    out = run(d)
+    assert "migrated: GEMINI.md content moved to AGENTS.md" in out, out
+    assert (d / "AGENTS.md").is_file() and "- go" in (d / "AGENTS.md").read_text()
+    assert not (d / "GEMINI.md").exists() and not (d / "GEMINI.md").is_symlink()
+    assert (d / "CLAUDE.md").read_text() == "@AGENTS.md\n"
+    assert run_proc(d, "--validate").returncode == 0
+
+with tempfile.TemporaryDirectory() as tmp:
+    d = Path(tmp)
+    # redundant GEMINI.md symlink pointing to AGENTS.md -> validate FAILs, bootstrap cleans it
+    (d / "AGENTS.md").write_text(BASE + TPL)
+    (d / "CLAUDE.md").write_text("@AGENTS.md\n")
+    (d / "PROJECT_MEMORY.md").write_text(sc.render("PROJECT_MEMORY.template.md", "t"))
+    os.symlink("AGENTS.md", d / "GEMINI.md")
+    v = run_proc(d, "--validate")
+    assert v.returncode == 1 and "冗余 GEMINI.md" in v.stdout, v.stdout
+    out = run(d)
+    assert "removed redundant GEMINI.md symlink" in out, out
+    assert not (d / "GEMINI.md").exists() and not (d / "GEMINI.md").is_symlink()
+    assert run_proc(d, "--validate").returncode == 0
+
+with tempfile.TemporaryDirectory() as tmp:
+    d = Path(tmp)
+    # lone pointer: CLAUDE.md = @AGENTS.md, no AGENTS.md -> AGENTS.md created, pointer untouched
+    (d / "CLAUDE.md").write_text("@AGENTS.md\n")
+    out = run(d)
+    assert "created AGENTS.md from template" in out, out
+    assert (d / "CLAUDE.md").read_text() == "@AGENTS.md\n" and (d / "AGENTS.md").is_file()
+
+with tempfile.TemporaryDirectory() as tmp:
+    d = Path(tmp)
+    # 2-way conflict: CLAUDE.md + AGENTS.md -> exit 2 without flag; --resolve-conflict claude moves CLAUDE.md
+    (d / "CLAUDE.md").write_text(BASE)
+    (d / "AGENTS.md").write_text("# other\n")
+    r = run_proc(d)
+    assert r.returncode == 2 and "CONFLICT" in r.stderr, r.stderr
+    out = run(d, "--resolve-conflict", "claude")
+    assert (d / "AGENTS.md.bak").read_text() == "# other\n" and "- go" in (d / "AGENTS.md").read_text(), out
+    assert (d / "CLAUDE.md").read_text() == "@AGENTS.md\n"
+
+with tempfile.TemporaryDirectory() as tmp:
+    d = Path(tmp)
+    # 3-way conflict: AGENTS.md + CLAUDE.md + GEMINI.md -> exit 2; --resolve-conflict gemini converges all
+    (d / "AGENTS.md").write_text("# agents\n")
+    (d / "CLAUDE.md").write_text("# claude\n")
+    (d / "GEMINI.md").write_text(BASE)
+    r = run_proc(d)
+    assert r.returncode == 2 and "CONFLICT" in r.stderr and "GEMINI.md" in r.stderr, r.stderr
+    out = run(d, "--resolve-conflict", "gemini")
+    assert (d / "AGENTS.md.bak").read_text() == "# agents\n"
+    assert (d / "CLAUDE.md.bak").read_text() == "# claude\n"
+    assert not (d / "GEMINI.md").exists()
+    assert "- go" in (d / "AGENTS.md").read_text() and (d / "CLAUDE.md").read_text() == "@AGENTS.md\n", out
+    assert run_proc(d, "--validate").returncode == 0
+
+with tempfile.TemporaryDirectory() as tmp:
+    d = Path(tmp)
+    f = d / "AGENTS.md"
+    # line gate: a ~290-line context file FAILs at default 200 and passes with --max-lines 400
+    f.write_text(BASE + "".join(f"- filler {i}\n" for i in range(250)))
+    run(d)
+    v = run_proc(d, "--validate")
+    assert v.returncode == 1 and "FAIL AGENTS.md:" in v.stdout and "行 (max 200" in v.stdout, v.stdout
+    v = run_proc(d, "--validate", "--max-lines", "400")
+    assert v.returncode == 0 and "PASS AGENTS.md:" in v.stdout, v.stdout
+
+with tempfile.TemporaryDirectory() as tmp:
+    d = Path(tmp)
+    f = d / "AGENTS.md"
+    # byte gate: short line count (<200 lines) but >24,000 bytes FAILs validate; --max-context-bytes overrides
+    long_lines = "".join(f"- {'a' * 300} {i}\n" for i in range(90))
+    f.write_text(BASE + long_lines)
+    run(d)
+    v = run_proc(d, "--validate")
+    assert v.returncode == 1 and "B (max 24000" in v.stdout and "FAIL AGENTS.md:" in v.stdout, v.stdout
+    v = run_proc(d, "--validate", "--max-context-bytes", "40000")
+    assert v.returncode == 0, v.stdout
+
+with tempfile.TemporaryDirectory() as tmp:
+    d = Path(tmp)
+    # AGENTS.override.md -> WARN on both bootstrap and validate, but validate still exits 0
+    (d / "AGENTS.md").write_text(BASE)
+    (d / "AGENTS.override.md").write_text("# local override\n")
+    out = run(d)
+    assert "WARNING: AGENTS.override.md" in out, out
+    v = run_proc(d, "--validate")
+    assert v.returncode == 0 and "WARN 根目录存在 AGENTS.override.md" in v.stdout and "1 WARN" in v.stdout, v.stdout
+
+print("test_setup_context: ok")

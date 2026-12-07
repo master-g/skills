@@ -29,7 +29,8 @@ npx skills add master-g/skills --skill '*' -g
 - `ad-astra`: pair-coach a from-scratch reimplementation (BPE, 6502, backtests…) from primary sources and an oracle, then settle it into Obsidian or shelf.
 - `ask-me`: pull the decisions an agent left pending in the conversation and ask them one by one through the interactive question tool, then resume the task.
 - `autopilot`: keep pushing toward a stated goal until its acceptance checks pass or the user needs to take over.
-- `bootstrap-claude`: bootstrap and maintain project instructions and memory files.
+- `bootstrap-agents`: bootstrap and maintain cross-agent project instructions (`AGENTS.md`, `CLAUDE.md` pointer, `GEMINI.md` convergence) and `PROJECT_MEMORY.md` for Claude Code, Codex, and Antigravity.
+- `bootstrap-claude`: **DEPRECATED** — superseded by `bootstrap-agents` (which covers Claude Code, Codex, and Antigravity). Kept as `skills/deprecated/bootstrap-claude/ARCHIVE.md` for reference, without a discoverable SKILL.md entry. `make deprecate` removed the installed copy.
 - `codebase-to-book`: turn a codebase into a bilingual technical book.
 - `disco-elysium-narrative`: write multi-voice Disco Elysium-style narratives.
 - `guide-me`: assess where the work stands from session history and progress records, then plan next steps from first principles.

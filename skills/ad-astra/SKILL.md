@@ -30,14 +30,14 @@ argument-hint: "想重造什么？或给一个已有 topic 的 slug"
 
 进度的真源在工作区的 PROJECT_MEMORY.md，登记表只记路径、stage 和远端。按参数定位：
 
-- **无参数**，当前目录是登记过的工作区（路径匹配）：按登记的 stage 接上。stage 是「开题」时对照开题的完成标准，缺哪项补哪项（PROJECT_MEMORY.md 还没有就再提示一次 `/bootstrap-claude`，`remote` 缺失就问），齐了把 stage 改为「取材」继续；其他 stage 读 PROJECT_MEMORY.md 的「下次运行」块，从它指出的地方接着做。
+- **无参数**，当前目录是登记过的工作区（路径匹配）：按登记的 stage 接上。stage 是「开题」时对照开题的完成标准，缺哪项补哪项（PROJECT_MEMORY.md 还没有就再提示一次 `/bootstrap-agents`，`remote` 缺失就问），齐了把 stage 改为「取材」继续；其他 stage 读 PROJECT_MEMORY.md 的「下次运行」块，从它指出的地方接着做。
 - **无参数**，当前目录不是工作区：列出登记表里的 topic 和各自 stage，问我是接着哪一个，还是开新题。
-- **参数是已登记的 slug**：以那个工作区的路径为工作目录，先读它的 CLAUDE.md 和 PROJECT_MEMORY.md（不在它里面启动时这两个文件没有自动加载），再按上面同样的方式接上。
+- **参数是已登记的 slug**：以那个工作区的路径为工作目录，先读它的 AGENTS.md 和 PROJECT_MEMORY.md（不在它里面启动时这两个文件没有自动加载），再按上面同样的方式接上。
 - **参数是新题**：从「开题」开始。
 - 我说"沉淀"：直接进「沉淀」。
 - 我在任何步骤改范围（换目标、把某部分划出去或加进来）：先改 README 的目标与里程碑梯子、回写 PROJECT_MEMORY.md，登记表 `stage` 退回受影响的最早一步（材料变了回「取材」，只有梯子变了回「建 oracle」），再从那一步接着做。定下来的范围先写进 README，再问下一个问题。
 
-同一会话里接着做不需要重新调用：开题中途我跑完 `/bootstrap-claude` 回来说"继续"，就按 stage 接上。换会话时在工作区里启动再跑 `/ad-astra`，CLAUDE.md 会自动加载。
+同一会话里接着做不需要重新调用：开题中途我跑完 `/bootstrap-agents` 回来说"继续"，就按 stage 接上。换会话时在工作区里启动再跑 `/ad-astra`，AGENTS.md 会自动加载。
 
 ## 1. 开题
 
@@ -45,7 +45,7 @@ argument-hint: "想重造什么？或给一个已有 topic 的 slug"
 
 工作区建在 `<workspace_root>/<topic-slug>/`，我给了路径就用我的；建好后立刻写进登记表，`stage` 为「开题」。`git init -b main`，写 `README.md`：一句话目标、语言与工具链、材料清单（占位）、oracle 来源、里程碑梯子（占位）；`.gitignore` 加 `sources/`（克隆的参考实现不进我的仓库，URL 与 commit 记在 README 里）。做第一次提交。
 
-然后停下，让我在**本会话**里跑 `/bootstrap-claude <工作区路径>` 初始化 CLAUDE.md 与 PROJECT_MEMORY.md（它接受目录参数，不用切目录或换会话），跨会话状态由 PROJECT_MEMORY.md 承载。我回来后核对 PROJECT_MEMORY.md 已存在，再问我是否建远端：要建就 `gh repo create <slug> --private --source . --push`，把 URL 写进登记表的 `remote`；不建写 `"none"`。开题完成时把 stage 改为「取材」。
+然后停下，让我在**本会话**里跑 `/bootstrap-agents <工作区路径>` 初始化 AGENTS.md 与 PROJECT_MEMORY.md（它接受目录参数，不用切目录或换会话），跨会话状态由 PROJECT_MEMORY.md 承载。我回来后核对 PROJECT_MEMORY.md 已存在，再问我是否建远端：要建就 `gh repo create <slug> --private --source . --push`，把 URL 写进登记表的 `remote`；不建写 `"none"`。开题完成时把 stage 改为「取材」。
 
 **完成标准**：README 的五项都有内容或明确占位；首次提交已做；PROJECT_MEMORY.md 存在；登记表有 `remote`，stage 为「取材」。
 
@@ -89,7 +89,7 @@ argument-hint: "想重造什么？或给一个已有 topic 的 slug"
 - 我卡住：先问我已经试过什么，再按顺序给提示 → 伪码 → 材料对应段落。
 - 一级过了：更新 README 里程碑的状态，问我这一级里有没有值得记的发现，记进 PROJECT_MEMORY.md 的「已验证的事实」或「失败尝试」。
 
-会话收尾按 bootstrap-claude 的回写约定更新 PROJECT_MEMORY.md：停在哪级、下次从哪开始。
+会话收尾按 bootstrap-agents 的回写约定更新 PROJECT_MEMORY.md：停在哪级、下次从哪开始。
 
 **完成标准**：我说这一级过了，且对应向量测试绿。所有级绿时进入沉淀。
 

@@ -1,0 +1,25 @@
+---
+name: bootstrap-agents
+license: MIT
+disable-model-invocation: true
+description: 仅在用户明确要求初始化、修复或升级项目的 AGENTS.md / CLAUDE.md / GEMINI.md 与 PROJECT_MEMORY.md，或要求执行项目记忆回写、晋升与压缩时使用；兼顾 Claude Code、Codex 与 Antigravity。普通编码、问答或未要求维护项目记忆的任务不使用本技能。
+---
+
+# bootstrap-agents
+
+维护进仓库、供团队和多个 AI 编码代理（Claude Code、Codex、Antigravity）共享的项目上下文：`AGENTS.md` 记录操作事实（`CLAUDE.md` 为指向它的一行导入，不保留冗余 `GEMINI.md`），`PROJECT_MEMORY.md` 记录无法从代码或 Git 推导的决策与失败原因。它与各工具私有的个人记忆或全局配置互不替代。
+
+`<skill>` 为本 SKILL.md 所在目录。
+
+## 入口
+
+任何时候先跑 `python3 <skill>/scripts/setup_context.py --dir <workspace>`，按输出走：
+
+- 新目录（`created AGENTS.md from template`，或迁移输出 `migrated:`）：按 [初始化与兼容](references/bootstrap.md) 填真实事实。
+- 已初始化：看 `convention:` 一行。`latest` 不动；`upgraded` / `end marker added` 已自动升级到最新回写约定（兼容旧 `bootstrap-claude` 标记），输出里列出的旧行若是项目自己写的，补回结束标记之后；`OUTDATED (legacy …)` 先读该节，再加 `--upgrade-convention` 重跑并把打印出的自定义行补回结束标记之后；`unmanaged` 说明项目自写了约定，只报告不改。
+- 会话收尾回写、沉淀经验或压缩记忆：读 [项目记忆维护](references/maintain.md)。回写是提炼不是记录，结束前必须过 `scripts/memory.py check`。
+- 两者都要时先指令文件，后记忆。
+
+## 所有分支共用的不变量
+
+只编辑脚本报告的真源文件（`AGENTS.md`），已有内容一律保留，追加或定点修改。所有事实来自当前代码、配置和文档，找不到定义的命令不写入。

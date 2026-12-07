@@ -50,6 +50,7 @@
 - [2026-11-23] farm #9 实测：Codex App 原生 worker 首次验证读图，复验从标准 brief 生成计划后按计划派发；本次计划、原图、报告及独立核验见 docs/research/2026-11-23-farm-vision-9/。
 - [2026-11-25] disco-elysium-narrative 审计改造：style_eval.parse() 跳过界面行与思维阁（清 38 思维阁+549 界面行吞行污染，净语料单句 39%、祈使 5%）；用户确认支持可选难度档（【极简：失败】【传奇：成功】）；引入偏畸 Build、帮倒忙成功、平拍+破壁、跳离当场思维阁与非鸡汤温柔；draw 接入 10 种幽默机制
 - [2026-12-04] disco-elysium-narrative 写作前加「对齐」：用户确认四种跑偏都遇到过（现实细节编错、冷暖不对、篇幅或形式不对、没落到关心的点），选有条件问一轮，不用 grilling 式多轮、也不每次都问；用户定的冷暖盖过 draw.py 抽的安慰度，其余抽签项不进提问；无人可问时按假设写并列出假设
+- [2026-12-07] bootstrap-agents 迁自 bootstrap-claude，兼顾 Claude Code/Codex/Antigravity：AGENTS.md 唯一真源、默认保留 CLAUDE.md `@AGENTS.md` 指针、自动收敛 GEMINI.md；--validate 加 24 KB 字节 FAIL 门禁与 AGENTS.override.md WARN；Codex 配 agents/openai.yaml 防隐式触发
 
 ## 失败尝试
 
@@ -68,8 +69,8 @@
 
 ## 上次会话
 
-- [2026-12-04] main，disco-elysium-narrative 的 SKILL.md 加第 1 步「对齐」（事实、落点、冷暖各一条算缺的检验）、冷暖让给用户并落到场景正文、终端交付加一行假设，cases.md 写明哪几条会提问。make check 通过，已 make install。无人值守实跑 newyear 一篇（sonnet）：没提问、回报列了三条假设、冷暖沿用抽签，稿件 /tmp/de-align。有人可问的一支没实跑，没跑盲评。未推送。
+- [2026-12-07] main，完成 bootstrap-agents 迁移并同步 Makefile/AGENTS.md/README.md/ad-astra；已执行 make deprecate SKILL=bootstrap-claude 与 make install SKILL=bootstrap-agents SOURCE=.；test_setup_context、test_memory、--validate 与 make check 全过
 
 ## 下次运行
 
-- [2026-12-04] disco-elysium-narrative「对齐」待实测有人可问的一支：newyear、ex 是否只问一轮且问到冷暖，gym、boss 是否直接写。首次在 Herdr App 派 codex / grok 时核对：codex 带 --no-daemon --approve-for-me 不弹审批、`/status` 怎么显示自动审核；grok 是否向 hc 上报状态（不报就不能用该入口）。
+- [2026-12-07] 如需在 Claude Code 中直接调用 bootstrap-agents，补跑 npx skills add . --skill bootstrap-agents -a claude-code -g -y；同步更新本机仍指向旧 bootstrap-claude 路径的仓库提交钩子；另有 disco-elysium-narrative「对齐」有人可问分支与 Herdr App 派 codex/grok 待实测
