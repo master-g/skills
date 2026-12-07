@@ -258,7 +258,20 @@ with tempfile.TemporaryDirectory() as tmp:
 
 with tempfile.TemporaryDirectory() as tmp:
     d = Path(tmp)
-    # stale bootstrap-claude references in Makefile / pre-commit / AGENTS.md body -> WARN on both run & validate
+    # legacy CLAUDE.md real + AGENTS.md symlink -> validate MUST FAIL as legacy layout (not false PASS)
+    (d / "CLAUDE.md").write_text(BASE + TPL)
+    os.symlink("CLAUDE.md", d / "AGENTS.md")
+    (d / "PROJECT_MEMORY.md").write_text(sc.render("PROJECT_MEMORY.template.md", "t"))
+    v = run_proc(d, "--validate")
+    assert v.returncode == 1 and "FAIL" in v.stdout and "legacy:" in v.stdout, v.stdout
+    assert "PASS 指向一致" not in v.stdout, v.stdout
+
+with tempfile.TemporaryDirectory() as tmp:
+    d = Path(tmp)
+    # stale bootstrap-claude references in Makefile / pre-commit / AGENTS.md body:
+    # - default run detects them and offers --upgrade-legacy without mutating Makefile/hooks
+    # - --validate FAILs on executable hook/Makefile legacy artifacts and WARNs on prose ref
+    # - --upgrade-legacy upgrades Makefile and hook idempotently, leaving prose ref as manual WARN
     (d / "AGENTS.md").write_text(
         BASE
         + "旧指引: python3 ~/.claude/skills/bootstrap-claude/scripts/memory.py check PROJECT_MEMORY.md\n\n"
@@ -266,16 +279,74 @@ with tempfile.TemporaryDirectory() as tmp:
     )
     (d / "CLAUDE.md").write_text("@AGENTS.md\n")
     (d / "PROJECT_MEMORY.md").write_text(sc.render("PROJECT_MEMORY.template.md", "t"))
-    (d / "Makefile").write_text("MEMORY_CHECKER ?= $(HOME)/.claude/skills/bootstrap-claude/scripts/memory.py\n")
-    (d / ".pre-commit-config.yaml").write_text(
-        "entry: bash -c 's=\"$HOME/.claude/skills/bootstrap-claude/scripts/memory.py\"'\n"
+    old_mk = (
+        "PYTHON ?= python3\n"
+        "# MEMORY_CHECKER: bootstrap-claude 的记忆格式检查脚本\n"
+        "MEMORY_CHECKER ?= $(HOME)/.claude/skills/bootstrap-claude/scripts/memory.py\n"
+        "memory-check:\n"
+        "\t$(PYTHON) \"$(MEMORY_CHECKER)\" check PROJECT_MEMORY.md\n"
     )
+    old_pc = (
+        "repos:\n"
+        "  - repo: local\n"
+        "    hooks:\n"
+        "      - id: project-memory\n"
+        "        entry: bash -c 's=\"$HOME/.claude/skills/bootstrap-claude/scripts/memory.py\"; [ -f \"$s\" ] || exit 0; python3 \"$s\" check PROJECT_MEMORY.md'\n"
+    )
+    (d / "Makefile").write_text(old_mk)
+    (d / ".pre-commit-config.yaml").write_text(old_pc)
+
     out = run(d)
-    assert "WARNING:" in out and "Makefile:1" in out and ".pre-commit-config.yaml:1" in out, out
-    assert "AGENTS.md:" in out, out
+    assert "legacy:" in out and "--upgrade-legacy" in out, out
+    assert "Makefile:3" in out and ".pre-commit-config.yaml:5" in out and "AGENTS.md:" in out, out
+    # default run must NOT touch Makefile or pre-commit
+    assert (d / "Makefile").read_text() == old_mk
+    assert (d / ".pre-commit-config.yaml").read_text() == old_pc
+
     v = run_proc(d, "--validate")
-    assert v.returncode == 0 and "WARN 发现旧 bootstrap-claude 引用" in v.stdout, v.stdout
-    assert "Makefile:1" in v.stdout and ".pre-commit-config.yaml:1" in v.stdout, v.stdout
+    assert v.returncode == 1 and "FAIL" in v.stdout and "Makefile:3" in v.stdout and ".pre-commit-config.yaml:5" in v.stdout, v.stdout
+    assert "WARN" in v.stdout and "AGENTS.md:" in v.stdout, v.stdout
+
+    up = run(d, "--upgrade-legacy")
+    assert "upgraded legacy" in up, up
+    new_mk = (d / "Makefile").read_text()
+    new_pc = (d / ".pre-commit-config.yaml").read_text()
+    assert "bootstrap-claude" not in new_mk and "$(firstword $(wildcard" in new_mk, new_mk
+    assert "@test -n \"$(MEMORY_CHECKER)\"" in new_mk, new_mk
+    assert "bootstrap-claude" not in new_pc and "$HOME/.agents/skills" in new_pc and "$HOME/.claude/skills" in new_pc, new_pc
+    assert "[ -n \"$s\" ] || exit 0" in new_pc, new_pc
+
+    # idempotent on second --upgrade-legacy run
+    up2 = run(d, "--upgrade-legacy")
+    assert (d / "Makefile").read_text() == new_mk
+    assert (d / ".pre-commit-config.yaml").read_text() == new_pc
+    assert "upgraded legacy" not in up2, up2
+
+    # after --upgrade-legacy, validate exits 0 (only manual AGENTS.md prose WARN remains)
+    v2 = run_proc(d, "--validate")
+    assert v2.returncode == 0 and "FAIL" not in v2.stdout and "WARN" in v2.stdout and "AGENTS.md:" in v2.stdout, v2.stdout
+
+with tempfile.TemporaryDirectory() as tmp:
+    d = Path(tmp)
+    # direct hook invocation in .husky/pre-commit and lefthook.yml -> strict 4-root probe on --upgrade-legacy
+    (d / "AGENTS.md").write_text(BASE + TPL)
+    (d / "CLAUDE.md").write_text("@AGENTS.md\n")
+    (d / "PROJECT_MEMORY.md").write_text(sc.render("PROJECT_MEMORY.template.md", "t"))
+    (d / ".husky").mkdir()
+    (d / ".husky" / "pre-commit").write_text(
+        "#!/bin/sh\npython3 ~/.claude/skills/bootstrap-claude/scripts/memory.py check PROJECT_MEMORY.md\n"
+    )
+    (d / "lefthook.yml").write_text(
+        "pre-commit:\n  commands:\n    memory:\n      run: s=\"$HOME/.claude/skills/bootstrap-claude/scripts/memory.py\"; [ -f \"$s\" ] || exit 0; python3 \"$s\" check PROJECT_MEMORY.md\n"
+    )
+    v = run_proc(d, "--validate")
+    assert v.returncode == 1 and ".husky/pre-commit:2" in v.stdout and "lefthook.yml:4" in v.stdout, v.stdout
+    run(d, "--upgrade-legacy")
+    husky_t = (d / ".husky" / "pre-commit").read_text()
+    lh_t = (d / "lefthook.yml").read_text()
+    assert "bootstrap-claude" not in husky_t and "$HOME/.agents/skills" in husky_t and "exit 2" in husky_t, husky_t
+    assert "bootstrap-claude" not in lh_t and "$HOME/.agents/skills" in lh_t and "exit 0" in lh_t, lh_t
+    assert run_proc(d, "--validate").returncode == 0
 
 with tempfile.TemporaryDirectory() as tmp:
     d = Path(tmp)
@@ -284,12 +355,12 @@ with tempfile.TemporaryDirectory() as tmp:
     (d / "CLAUDE.md").write_text("@AGENTS.md\n")
     (d / "PROJECT_MEMORY.md").write_text(sc.render("PROJECT_MEMORY.template.md", "t"))
     v = run_proc(d, "--validate")
-    assert v.returncode == 1 and "outdated (marked)" in v.stdout, v.stdout
-    assert "发现旧 bootstrap-claude 引用" not in v.stdout, v.stdout
+    assert v.returncode == 1 and "outdated (marked)" in v.stdout and "legacy:" in v.stdout, v.stdout
+    assert "WARN" not in v.stdout, v.stdout
     # after running bootstrap, convention upgrades cleanly with no stale-ref warning
     out = run(d)
-    assert "bootstrap-claude 引用" not in out, out
+    assert "upgraded" in out, out
     v2 = run_proc(d, "--validate")
-    assert v2.returncode == 0 and "WARN" not in v2.stdout, v2.stdout
+    assert v2.returncode == 0 and "WARN" not in v2.stdout and "legacy:" not in v2.stdout, v2.stdout
 
 print("test_setup_context: ok")

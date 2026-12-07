@@ -118,6 +118,25 @@ repository, so propose it and edit only after the user agrees.
 
 - The repository has no hook system: tell the user the option exists and leave it there.
 
+### Step 5: upgrade legacy `bootstrap-claude` artifacts
+
+`setup_context.py` proactively detects five kinds of legacy `bootstrap-claude` artifacts on every run and in `--validate`:
+
+| Kind               | What it detects                                                                             | How it upgrades                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `context-layout`   | `CLAUDE.md` as real source, `AGENTS.md`/`CLAUDE.md` symlink, or `GEMINI.md` present         | Auto-converged by default `setup_context.py`                                               |
+| `convention-block` | `<!-- bootstrap-claude convention vN -->` marker or unmarked block mentioning the old skill | Marked blocks auto-upgrade; unmarked blocks upgrade with `--upgrade-convention`            |
+| `makefile-checker` | `Makefile` `MEMORY_CHECKER` variable or recipe line pointing to `bootstrap-claude`          | Upgraded with `--upgrade-legacy` to 4-root `wildcard` + empty guard (idempotent)           |
+| `hook-command`     | `.pre-commit-config.yaml`, `lefthook.yml`, `.lefthook.yml`, `.husky/*` calling old path     | Upgraded with `--upgrade-legacy` to 4-root shell probe preserving soft-skip vs strict mode |
+| `stale-reference`  | Remaining `bootstrap-claude` prose/script mentions (e.g. `AGENTS.md` body, `package.json`)  | Reported with `file:line` (`WARN` in `--validate`) for manual update                       |
+
+Default `setup_context.py --dir <workspace>` never mutates `Makefile` or hook files on its own; it prints a `legacy:` summary with `[可自动升级]` / `[需手动更新]` entries and the exact `--upgrade-legacy` command. In `--validate`, broken executable `makefile-checker` and `hook-command` entries fail validation (`FAIL`), so a migration cannot pass until hooks and `Makefile` are upgraded:
+
+```bash
+python3 <skill>/scripts/setup_context.py --dir <workspace> --upgrade-legacy
+python3 <skill>/scripts/setup_context.py --dir <workspace> --validate
+```
+
 ## Compatibility
 
 Claude Code, Codex, and Antigravity all support `AGENTS.md`, while each has its own

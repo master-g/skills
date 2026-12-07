@@ -2,7 +2,7 @@
 name: bootstrap-agents
 license: MIT
 disable-model-invocation: true
-description: 仅在用户明确要求初始化、修复或升级项目的 AGENTS.md / CLAUDE.md / GEMINI.md 与 PROJECT_MEMORY.md，或要求执行项目记忆回写、晋升与压缩时使用；兼顾 Claude Code、Codex 与 Antigravity。普通编码、问答或未要求维护项目记忆的任务不使用本技能。
+description: 仅在用户明确要求初始化、修复或升级项目的 AGENTS.md / CLAUDE.md / GEMINI.md 与 PROJECT_MEMORY.md，迁移旧 bootstrap-claude 产物（含旧布局、回写约定、Makefile 与提交钩子），或要求执行项目记忆回写、晋升与压缩时使用；兼顾 Claude Code、Codex 与 Antigravity。普通编码、问答或未要求维护项目记忆的任务不使用本技能。
 ---
 
 # bootstrap-agents
@@ -15,6 +15,7 @@ description: 仅在用户明确要求初始化、修复或升级项目的 AGENTS
 
 任何时候先跑 `python3 <skill>/scripts/setup_context.py --dir <workspace>`，按输出走：
 
+- **旧 `bootstrap-claude` 产物（输出含 `legacy:`）**：主动向用户列出检出的旧产物（旧布局、旧回写约定、`Makefile`、提交钩子或残留引用）。指令文件布局与带标记的旧约定块已自动升级；若仍有可自动升级的 `Makefile` 或提交钩子，征得用户确认（或用户本就要求升级时直接执行）后运行 `python3 <skill>/scripts/setup_context.py --dir <workspace> --upgrade-legacy`，再手工更新剩余 `[需手动更新]` 引用，最后跑 `--validate` 确认旧产物清零。
 - 新目录（`created AGENTS.md from template`，或迁移输出 `migrated:`）：按 [初始化与兼容](references/bootstrap.md) 填真实事实。
 - 已初始化：看 `convention:` 一行。`latest` 不动；`upgraded` / `end marker added` 已自动升级到最新回写约定（兼容旧 `bootstrap-claude` 标记），输出里列出的旧行若是项目自己写的，补回结束标记之后；`OUTDATED (legacy …)` 先读该节，再加 `--upgrade-convention` 重跑并把打印出的自定义行补回结束标记之后；`unmanaged` 说明项目自写了约定，只报告不改。
 - 会话收尾回写、沉淀经验或压缩记忆：读 [项目记忆维护](references/maintain.md)。回写是提炼不是记录，结束前必须过 `scripts/memory.py check`。

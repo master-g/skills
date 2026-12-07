@@ -32,6 +32,7 @@ import os
 import re
 import sys
 from pathlib import Path
+from typing import NamedTuple
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
@@ -67,47 +68,274 @@ DEFAULT_MAX_CONTEXT_BYTES = 24000 # Antigravity hard cap per rule file (24,000 B
 MEMORY_LINK = "PROJECT_MEMORY.md"
 CONV_HEADING_RE = re.compile(r"^##\s+.*(项目记忆|回写约定|project memory|writeback).*$", re.M | re.I)
 CONV_MARKER_RE = re.compile(r"^<!-- bootstrap-(?:claude|agents) convention v\d+ -->[ \t]*$", re.M)
+LEGACY_MARKER_RE = re.compile(r"^<!-- bootstrap-claude convention v\d+ -->[ \t]*$", re.M)
 LEGACY_SKILL_NAME = "bootstrap-claude"
-LEGACY_REF_FILES = ("Makefile", ".pre-commit-config.yaml", "package.json", "AGENTS.md", "CLAUDE.md", "GEMINI.md")
-CONTEXT_FILE_NAMES = {"AGENTS.md", "CLAUDE.md", "GEMINI.md"}
+HOOK_FILE_NAMES = (".pre-commit-config.yaml", "lefthook.yml", ".lefthook.yml")
+MANUAL_SCAN_FILES = ("package.json",)
+CONTEXT_FILE_NAMES = ("AGENTS.md", "CLAUDE.md", "GEMINI.md")
+
+HOOK_PROBE_SOFT = (
+    's=""; for p in "$HOME/.agents/skills" "$HOME/.claude/skills" '
+    '"$HOME/.gemini/config/skills" "$HOME/.codex/skills"; do '
+    '[ -f "$p/bootstrap-agents/scripts/memory.py" ] && { '
+    's="$p/bootstrap-agents/scripts/memory.py"; break; }; done; '
+    '[ -n "$s" ] || exit 0; python3 "$s" check PROJECT_MEMORY.md'
+)
+HOOK_PROBE_STRICT = (
+    's=""; for p in "$HOME/.agents/skills" "$HOME/.claude/skills" '
+    '"$HOME/.gemini/config/skills" "$HOME/.codex/skills"; do '
+    '[ -f "$p/bootstrap-agents/scripts/memory.py" ] && { '
+    's="$p/bootstrap-agents/scripts/memory.py"; break; }; done; '
+    '[ -n "$s" ] || { echo "bootstrap-agents/scripts/memory.py not found" >&2; exit 2; }; '
+    'python3 "$s" check PROJECT_MEMORY.md'
+)
+LEGACY_SOFT_HOOK_RE = re.compile(
+    r'''s=["'](?:(?:\$HOME|\$\{HOME\}|~|/[^"'\s]+))(?:/\.[^/"'\s]+)*/skills/bootstrap-claude/scripts/memory\.py["'];\s*'''
+    r'''\[\s*-f\s+"\$s"\s*\]\s*\|\|\s*exit\s+0;\s*python3?(?:\s+-B)?\s+"\$s"\s+check\s+PROJECT_MEMORY\.md'''
+)
+LEGACY_DIRECT_CMD_RE = re.compile(
+    r'''(?:python3?(?:\s+-B)?|\$\(PYTHON\))\s+["']?(?:(?:\$HOME|\$\{HOME\}|\$\(HOME\)|~|/[^"'\s]+))'''
+    r'''(?:/\.[^/"'\s]+)*/skills/bootstrap-claude/scripts/memory\.py["']?\s+check\s+PROJECT_MEMORY\.md'''
+)
+LEGACY_MAKE_VAR_RE = re.compile(
+    r"^([A-Za-z_][A-Za-z0-9_]*)\s*(\?=|:=|=)\s*[^\n]*bootstrap-claude/scripts/memory\.py\s*$"
+)
 
 
-def find_legacy_refs(root: Path) -> list:
-    """Return [(rel_path, line_no, stripped_line)] for stale `bootstrap-claude` references
-    in root hooks, build files, and instruction prose outside marked convention blocks."""
-    candidates = [root / name for name in LEGACY_REF_FILES]
+class LegacyFinding(NamedTuple):
+    kind: str
+    path: str
+    line: int | None
+    upgradable: bool
+    detail: str
+
+
+def _hook_files(root: Path) -> list:
+    files = [root / name for name in HOOK_FILE_NAMES]
     husky = root / ".husky"
     if husky.is_dir():
-        candidates.extend(sorted(husky.iterdir()))
-    hits = []
-    for path in candidates:
+        files.extend(sorted(husky.iterdir()))
+    return [p for p in files if not p.is_symlink() and p.is_file()]
+
+
+def _make_checker_assignment(var: str, op: str) -> str:
+    return (
+        f"{var} {op} $(firstword $(wildcard \\\n"
+        "\t$(HOME)/.agents/skills/bootstrap-agents/scripts/memory.py \\\n"
+        "\t$(HOME)/.claude/skills/bootstrap-agents/scripts/memory.py \\\n"
+        "\t$(HOME)/.gemini/config/skills/bootstrap-agents/scripts/memory.py \\\n"
+        "\t$(HOME)/.codex/skills/bootstrap-agents/scripts/memory.py))"
+    )
+
+
+def _loc(f: LegacyFinding) -> str:
+    return f"{f.path}:{f.line}" if f.line is not None else f.path
+
+
+def detect_legacy_artifacts(root: Path) -> list:
+    """Detect legacy `bootstrap-claude` layouts, convention blocks, hooks, Makefiles, and prose refs."""
+    findings = []
+    agents, claude, gemini = root / "AGENTS.md", root / "CLAUDE.md", root / "GEMINI.md"
+    au = ultimate(agents)
+
+    if claude.is_file() and not claude.is_symlink() and not is_import_pointer(claude):
+        if not agents.exists() or (agents.is_symlink() and au == ultimate(claude)):
+            findings.append(LegacyFinding(
+                "context-layout", "CLAUDE.md", None, True,
+                "CLAUDE.md 为旧真源布局（应迁至 AGENTS.md，CLAUDE.md 改为 @AGENTS.md）",
+            ))
+    if claude.is_symlink():
+        findings.append(LegacyFinding(
+            "context-layout", "CLAUDE.md", None, True,
+            "CLAUDE.md 为旧符号链接（应改为 @AGENTS.md 导入）",
+        ))
+    if gemini.exists() or gemini.is_symlink():
+        findings.append(LegacyFinding(
+            "context-layout", "GEMINI.md", None, True,
+            "存在旧 GEMINI.md（Antigravity 直接读取 AGENTS.md，应收敛移除）",
+        ))
+
+    for name in CONTEXT_FILE_NAMES:
+        path = root / name
         if path.is_symlink() or not path.is_file():
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
         if LEGACY_SKILL_NAME not in text:
             continue
+        st = convention_state(text)
         skip_range = None
-        if path.name in CONTEXT_FILE_NAMES:
-            st = convention_state(text)
+        if st.get("state") in ("latest", "outdated"):
+            start_line = text[:st["start"]].count("\n") + 1
+            end_line = text[:st["end"]].count("\n") + 1
             if st.get("marked"):
-                start_line = text[:st["start"]].count("\n") + 1
-                end_line = text[:st["end"]].count("\n") + 1
                 skip_range = (start_line, end_line)
-        rel = path.relative_to(root).as_posix()
+                if LEGACY_MARKER_RE.search(st["old"]):
+                    findings.append(LegacyFinding(
+                        "convention-block", name, end_line, True,
+                        "回写约定仍使用旧 bootstrap-claude 标记",
+                    ))
+            elif LEGACY_SKILL_NAME in st["old"]:
+                skip_range = (start_line, end_line)
+                findings.append(LegacyFinding(
+                    "convention-block", name, start_line, True,
+                    "无标记的旧 bootstrap-claude 回写约定块（需 --upgrade-convention）",
+                ))
         for lineno, line in enumerate(text.splitlines(), start=1):
             if LEGACY_SKILL_NAME not in line or CONV_MARKER_RE.match(line):
                 continue
             if skip_range and skip_range[0] <= lineno <= skip_range[1]:
                 continue
-            hits.append((rel, lineno, line.strip()))
-    return hits
+            findings.append(LegacyFinding(
+                "stale-reference", name, lineno, False,
+                f"残留 {LEGACY_SKILL_NAME} 文本引用",
+            ))
+
+    makefile = root / "Makefile"
+    if not makefile.is_symlink() and makefile.is_file():
+        mk_text = makefile.read_text(encoding="utf-8", errors="replace")
+        if LEGACY_SKILL_NAME in mk_text:
+            has_checker = any(
+                LEGACY_MAKE_VAR_RE.match(l) or LEGACY_DIRECT_CMD_RE.search(l)
+                for l in mk_text.splitlines()
+            )
+            for lineno, line in enumerate(mk_text.splitlines(), start=1):
+                if LEGACY_SKILL_NAME not in line:
+                    continue
+                if LEGACY_MAKE_VAR_RE.match(line) or LEGACY_DIRECT_CMD_RE.search(line):
+                    findings.append(LegacyFinding(
+                        "makefile-checker", "Makefile", lineno, True,
+                        "Makefile 硬编码旧 bootstrap-claude/scripts/memory.py 路径",
+                    ))
+                elif has_checker and (line.lstrip().startswith("#") or "memory-check" in line or "MEMORY_CHECKER" in line):
+                    findings.append(LegacyFinding(
+                        "makefile-checker", "Makefile", lineno, True,
+                        "Makefile 注释或帮助文本提及旧 bootstrap-claude",
+                    ))
+                else:
+                    findings.append(LegacyFinding(
+                        "stale-reference", "Makefile", lineno, False,
+                        f"残留 {LEGACY_SKILL_NAME} 文本引用",
+                    ))
+
+    for path in _hook_files(root):
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if LEGACY_SKILL_NAME not in text:
+            continue
+        rel = path.relative_to(root).as_posix()
+        for lineno, line in enumerate(text.splitlines(), start=1):
+            if LEGACY_SKILL_NAME not in line:
+                continue
+            if LEGACY_SOFT_HOOK_RE.search(line) or LEGACY_DIRECT_CMD_RE.search(line):
+                findings.append(LegacyFinding(
+                    "hook-command", rel, lineno, True,
+                    "提交钩子硬编码旧 bootstrap-claude/scripts/memory.py 路径",
+                ))
+            else:
+                findings.append(LegacyFinding(
+                    "stale-reference", rel, lineno, False,
+                    f"残留 {LEGACY_SKILL_NAME} 文本引用",
+                ))
+
+    for name in MANUAL_SCAN_FILES:
+        path = root / name
+        if path.is_symlink() or not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if LEGACY_SKILL_NAME not in text:
+            continue
+        for lineno, line in enumerate(text.splitlines(), start=1):
+            if LEGACY_SKILL_NAME in line:
+                findings.append(LegacyFinding(
+                    "stale-reference", name, lineno, False,
+                    f"残留 {LEGACY_SKILL_NAME} 文本引用",
+                ))
+
+    return findings
 
 
-def format_legacy_refs(refs: list) -> str:
-    shown = ", ".join(f"{rel}:{ln}" for rel, ln, _ in refs[:5])
-    if len(refs) > 5:
-        shown += f" 等共 {len(refs)} 处"
-    return f"发现旧 {LEGACY_SKILL_NAME} 引用 ({shown}) — 请改用 bootstrap-agents 多根目录探测命令"
+def _upgrade_makefile(path: Path, actions: list) -> None:
+    text = path.read_text(encoding="utf-8", errors="replace")
+    lines = text.splitlines()
+    changed = False
+    upgraded_vars = []
+    out = []
+    for line in lines:
+        m = LEGACY_MAKE_VAR_RE.match(line)
+        if m:
+            var, op = m.group(1), m.group(2)
+            out.extend(_make_checker_assignment(var, op).splitlines())
+            upgraded_vars.append(var)
+            changed = True
+            continue
+        if LEGACY_DIRECT_CMD_RE.search(line):
+            make_probe = HOOK_PROBE_STRICT.replace("$", "$$")
+            out.append(LEGACY_DIRECT_CMD_RE.sub(lambda _: make_probe, line))
+            changed = True
+            continue
+        out.append(line)
+
+    if changed:
+        final_lines = []
+        joined = "\n".join(out)
+        for line in out:
+            if LEGACY_SKILL_NAME in line and (
+                line.lstrip().startswith("#") or "memory-check" in line or "MEMORY_CHECKER" in line
+            ):
+                line = line.replace(LEGACY_SKILL_NAME, "bootstrap-agents")
+            for var in upgraded_vars:
+                guard_token = f'test -n "$({var})"'
+                if (
+                    line.startswith("\t")
+                    and f"$({var})" in line
+                    and "check PROJECT_MEMORY.md" in line
+                    and guard_token not in joined
+                ):
+                    final_lines.append(
+                        f'\t@test -n "$({var})" || {{ echo "memory-check: 未找到 bootstrap-agents/scripts/memory.py，'
+                        f'请先安装 bootstrap-agents 或传 {var}=<路径>" >&2; exit 2; }}'
+                    )
+                    joined += "\n" + guard_token
+            final_lines.append(line)
+        new_text = "\n".join(final_lines) + ("\n" if text.endswith("\n") else "")
+        if new_text != text:
+            path.write_text(new_text, encoding="utf-8")
+            actions.append("upgraded legacy Makefile: switched memory checker to 4-root bootstrap-agents probe")
+
+
+def upgrade_legacy_artifacts(root: Path, actions: list) -> None:
+    """Idempotently upgrade recognized legacy `bootstrap-claude` Makefiles and hook files."""
+    makefile = root / "Makefile"
+    if not makefile.is_symlink() and makefile.is_file():
+        if any(
+            LEGACY_MAKE_VAR_RE.match(l) or LEGACY_DIRECT_CMD_RE.search(l)
+            for l in makefile.read_text(encoding="utf-8", errors="replace").splitlines()
+        ):
+            _upgrade_makefile(makefile, actions)
+
+    for path in _hook_files(root):
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if LEGACY_SKILL_NAME not in text:
+            continue
+        new_text = LEGACY_SOFT_HOOK_RE.sub(lambda _: HOOK_PROBE_SOFT, text)
+        new_text = LEGACY_DIRECT_CMD_RE.sub(lambda _: HOOK_PROBE_STRICT, new_text)
+        if new_text != text:
+            path.write_text(new_text, encoding="utf-8")
+            rel = path.relative_to(root).as_posix()
+            actions.append(f"upgraded legacy hook {rel}: switched to 4-root bootstrap-agents probe")
+
+
+def format_legacy_summary(root: Path, findings: list) -> str:
+    auto = [f for f in findings if f.upgradable]
+    manual = [f for f in findings if not f.upgradable]
+    locs = ", ".join(_loc(f) for f in findings[:6])
+    if len(findings) > 6:
+        locs += f" 等共 {len(findings)} 处"
+    cmd = f"python3 {Path(__file__).resolve()} --dir {root} --upgrade-legacy"
+    hint = f"；运行 `{cmd}` 升级" if auto else ""
+    return (
+        f"legacy: 检测到 {len(findings)} 项 bootstrap-claude 旧产物"
+        f"（可自动升级 {len(auto)} 项，需手动处理 {len(manual)} 项：{locs}）{hint}"
+    )
 
 
 def load_template(name: str) -> str:
@@ -395,7 +623,13 @@ def cmd_validate(
             checks.append(("FAIL", "缺少上下文文件 AGENTS.md — 先运行 bootstrap"))
         else:
             pointer_ok = True
-            if cu != truth:
+            if agents.is_symlink():
+                checks.append(("FAIL", f"旧布局: AGENTS.md 是指向 {truth.name} 的符号链接（运行 setup_context.py 迁移到真实 AGENTS.md）"))
+                pointer_ok = False
+            elif claude.is_symlink():
+                checks.append(("FAIL", "旧布局: CLAUDE.md 是符号链接（运行 setup_context.py 改为 @AGENTS.md 导入）"))
+                pointer_ok = False
+            elif not is_import_pointer(claude):
                 checks.append(("FAIL", "CLAUDE.md 缺失或不是指向 AGENTS.md 的 @AGENTS.md 导入"))
                 pointer_ok = False
             if gemini.exists() or gemini.is_symlink():
@@ -439,15 +673,23 @@ def cmd_validate(
         for ok, msg in check_memory(memory.read_text(encoding="utf-8"), max_bytes):
             checks.append(("PASS" if ok else "FAIL", f"PROJECT_MEMORY.md: {msg.strip()}"))
 
-    legacy_refs = find_legacy_refs(root)
-    if legacy_refs:
-        checks.append(("WARN", format_legacy_refs(legacy_refs)))
+    legacy = detect_legacy_artifacts(root)
+    exec_legacy = [f for f in legacy if f.kind in ("hook-command", "makefile-checker")]
+    prose_legacy = [f for f in legacy if f.kind == "stale-reference"]
+    if exec_legacy:
+        locs = ", ".join(_loc(f) for f in exec_legacy[:5])
+        checks.append(("FAIL", f"发现旧 bootstrap-claude 可执行产物 ({locs}) — 运行 setup_context.py --dir {root} --upgrade-legacy 升级"))
+    if prose_legacy:
+        locs = ", ".join(_loc(f) for f in prose_legacy[:5])
+        checks.append(("WARN", f"发现旧 bootstrap-claude 文本引用 ({locs}) — 请手动改用 bootstrap-agents"))
 
     fails = sum(1 for st, _ in checks if st == "FAIL")
     warns = sum(1 for st, _ in checks if st == "WARN")
     print(f"validate: {root}")
     for st, msg in checks:
         print(f"  {st} {msg}")
+    if legacy:
+        print(format_legacy_summary(root, legacy))
     if fails:
         tail = f" ({warns} WARN)" if warns else ""
         print(f"result: {fails} FAIL{tail}")
@@ -477,6 +719,9 @@ def main():
     ap.add_argument("--upgrade-convention", action="store_true",
                     help="replace a legacy (unmarked, diverged) 回写约定 block with the template "
                          "version; marked blocks upgrade automatically without this flag")
+    ap.add_argument("--upgrade-legacy", action="store_true",
+                    help="also upgrade recognized legacy bootstrap-claude Makefile and hook entries "
+                         "to the 4-root bootstrap-agents probe (idempotent)")
     ap.add_argument("--validate", action="store_true",
                     help="read-only quality check: section fill state, pointer consistency, "
                          "context file line & byte gates, PROJECT_MEMORY.md size gate; exits 1 on any FAIL")
@@ -500,6 +745,7 @@ def main():
     agents = root / "AGENTS.md"
     gemini = root / "GEMINI.md"
     actions: list = []
+    pre_legacy = detect_legacy_artifacts(root)
 
     cu = resolve_pointer(claude, agents)
     au = ultimate(agents)
@@ -593,15 +839,22 @@ def main():
     ensure_sections(truth, project_name, actions)
     ensure_convention(truth, actions, args.upgrade_convention)
     ensure_memory(root, project_name, actions)
+    if args.upgrade_legacy:
+        upgrade_legacy_artifacts(root, actions)
 
     if (root / "AGENTS.override.md").exists():
         actions.append(
             "WARNING: AGENTS.override.md exists — Codex ignores AGENTS.md in the same directory "
             "while an override file is present"
         )
-    legacy_refs = find_legacy_refs(root)
-    if legacy_refs:
-        actions.append(f"WARNING: {format_legacy_refs(legacy_refs)}")
+    post_legacy = detect_legacy_artifacts(root)
+    if post_legacy:
+        actions.append(format_legacy_summary(root, post_legacy))
+        for f in post_legacy:
+            tag = "可自动升级" if f.upgradable else "需手动更新"
+            actions.append(f"  [{tag}] {_loc(f)}: {f.detail}")
+    elif pre_legacy:
+        actions.append(f"legacy: 已将全部 {len(pre_legacy)} 项 bootstrap-claude 旧产物升级为 bootstrap-agents")
 
     print(f"source of truth: {truth.name}")
     for a in actions:

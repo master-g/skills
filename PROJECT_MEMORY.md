@@ -69,7 +69,7 @@
 
 ## 上次会话
 
-- [2026-12-07] main，为 setup_context.py 增加根目录旧 bootstrap-claude 引用巡检，补齐 bootstrap.md 的 Makefile 多根目录探测写法与 deprecate 提醒，同步安装 ~/.claude/skills/bootstrap-agents；test_setup_context、test_memory 与 make check 全过
+- [2026-12-07] main，在 setup_context.py 实现 5 类 legacy bootstrap-claude 产物识别、修复 --validate 旧软链误判并新增 --upgrade-legacy 幂等升级，同步更新 SKILL.md/bootstrap.md/openai.yaml；单测、make check 及 dvine-rs/emukc 历史快照实测全过
 
 ## 下次运行
 
