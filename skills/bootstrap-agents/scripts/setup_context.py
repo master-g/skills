@@ -67,6 +67,47 @@ DEFAULT_MAX_CONTEXT_BYTES = 24000 # Antigravity hard cap per rule file (24,000 B
 MEMORY_LINK = "PROJECT_MEMORY.md"
 CONV_HEADING_RE = re.compile(r"^##\s+.*(项目记忆|回写约定|project memory|writeback).*$", re.M | re.I)
 CONV_MARKER_RE = re.compile(r"^<!-- bootstrap-(?:claude|agents) convention v\d+ -->[ \t]*$", re.M)
+LEGACY_SKILL_NAME = "bootstrap-claude"
+LEGACY_REF_FILES = ("Makefile", ".pre-commit-config.yaml", "package.json", "AGENTS.md", "CLAUDE.md", "GEMINI.md")
+CONTEXT_FILE_NAMES = {"AGENTS.md", "CLAUDE.md", "GEMINI.md"}
+
+
+def find_legacy_refs(root: Path) -> list:
+    """Return [(rel_path, line_no, stripped_line)] for stale `bootstrap-claude` references
+    in root hooks, build files, and instruction prose outside marked convention blocks."""
+    candidates = [root / name for name in LEGACY_REF_FILES]
+    husky = root / ".husky"
+    if husky.is_dir():
+        candidates.extend(sorted(husky.iterdir()))
+    hits = []
+    for path in candidates:
+        if path.is_symlink() or not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if LEGACY_SKILL_NAME not in text:
+            continue
+        skip_range = None
+        if path.name in CONTEXT_FILE_NAMES:
+            st = convention_state(text)
+            if st.get("marked"):
+                start_line = text[:st["start"]].count("\n") + 1
+                end_line = text[:st["end"]].count("\n") + 1
+                skip_range = (start_line, end_line)
+        rel = path.relative_to(root).as_posix()
+        for lineno, line in enumerate(text.splitlines(), start=1):
+            if LEGACY_SKILL_NAME not in line or CONV_MARKER_RE.match(line):
+                continue
+            if skip_range and skip_range[0] <= lineno <= skip_range[1]:
+                continue
+            hits.append((rel, lineno, line.strip()))
+    return hits
+
+
+def format_legacy_refs(refs: list) -> str:
+    shown = ", ".join(f"{rel}:{ln}" for rel, ln, _ in refs[:5])
+    if len(refs) > 5:
+        shown += f" 等共 {len(refs)} 处"
+    return f"发现旧 {LEGACY_SKILL_NAME} 引用 ({shown}) — 请改用 bootstrap-agents 多根目录探测命令"
 
 
 def load_template(name: str) -> str:
@@ -398,6 +439,10 @@ def cmd_validate(
         for ok, msg in check_memory(memory.read_text(encoding="utf-8"), max_bytes):
             checks.append(("PASS" if ok else "FAIL", f"PROJECT_MEMORY.md: {msg.strip()}"))
 
+    legacy_refs = find_legacy_refs(root)
+    if legacy_refs:
+        checks.append(("WARN", format_legacy_refs(legacy_refs)))
+
     fails = sum(1 for st, _ in checks if st == "FAIL")
     warns = sum(1 for st, _ in checks if st == "WARN")
     print(f"validate: {root}")
@@ -554,6 +599,9 @@ def main():
             "WARNING: AGENTS.override.md exists — Codex ignores AGENTS.md in the same directory "
             "while an override file is present"
         )
+    legacy_refs = find_legacy_refs(root)
+    if legacy_refs:
+        actions.append(f"WARNING: {format_legacy_refs(legacy_refs)}")
 
     print(f"source of truth: {truth.name}")
     for a in actions:

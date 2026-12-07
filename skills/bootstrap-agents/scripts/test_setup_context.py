@@ -256,4 +256,40 @@ with tempfile.TemporaryDirectory() as tmp:
     v = run_proc(d, "--validate")
     assert v.returncode == 0 and "WARN 根目录存在 AGENTS.override.md" in v.stdout and "1 WARN" in v.stdout, v.stdout
 
+with tempfile.TemporaryDirectory() as tmp:
+    d = Path(tmp)
+    # stale bootstrap-claude references in Makefile / pre-commit / AGENTS.md body -> WARN on both run & validate
+    (d / "AGENTS.md").write_text(
+        BASE
+        + "旧指引: python3 ~/.claude/skills/bootstrap-claude/scripts/memory.py check PROJECT_MEMORY.md\n\n"
+        + TPL
+    )
+    (d / "CLAUDE.md").write_text("@AGENTS.md\n")
+    (d / "PROJECT_MEMORY.md").write_text(sc.render("PROJECT_MEMORY.template.md", "t"))
+    (d / "Makefile").write_text("MEMORY_CHECKER ?= $(HOME)/.claude/skills/bootstrap-claude/scripts/memory.py\n")
+    (d / ".pre-commit-config.yaml").write_text(
+        "entry: bash -c 's=\"$HOME/.claude/skills/bootstrap-claude/scripts/memory.py\"'\n"
+    )
+    out = run(d)
+    assert "WARNING:" in out and "Makefile:1" in out and ".pre-commit-config.yaml:1" in out, out
+    assert "AGENTS.md:" in out, out
+    v = run_proc(d, "--validate")
+    assert v.returncode == 0 and "WARN 发现旧 bootstrap-claude 引用" in v.stdout, v.stdout
+    assert "Makefile:1" in v.stdout and ".pre-commit-config.yaml:1" in v.stdout, v.stdout
+
+with tempfile.TemporaryDirectory() as tmp:
+    d = Path(tmp)
+    # legacy convention marker alone is handled by convention_state, not double-warned as a stale ref
+    (d / "AGENTS.md").write_text(BASE + "## 项目记忆 (回写约定)\n旧正文\n<!-- bootstrap-claude convention v3 -->\n")
+    (d / "CLAUDE.md").write_text("@AGENTS.md\n")
+    (d / "PROJECT_MEMORY.md").write_text(sc.render("PROJECT_MEMORY.template.md", "t"))
+    v = run_proc(d, "--validate")
+    assert v.returncode == 1 and "outdated (marked)" in v.stdout, v.stdout
+    assert "发现旧 bootstrap-claude 引用" not in v.stdout, v.stdout
+    # after running bootstrap, convention upgrades cleanly with no stale-ref warning
+    out = run(d)
+    assert "bootstrap-claude 引用" not in out, out
+    v2 = run_proc(d, "--validate")
+    assert v2.returncode == 0 and "WARN" not in v2.stdout, v2.stdout
+
 print("test_setup_context: ok")

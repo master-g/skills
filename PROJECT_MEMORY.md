@@ -69,8 +69,8 @@
 
 ## 上次会话
 
-- [2026-12-07] main，完成 bootstrap-agents 迁移并同步 Makefile/AGENTS.md/README.md/ad-astra；已执行 make deprecate SKILL=bootstrap-claude 与 make install SKILL=bootstrap-agents SOURCE=.；test_setup_context、test_memory、--validate 与 make check 全过
+- [2026-12-07] main，为 setup_context.py 增加根目录旧 bootstrap-claude 引用巡检，补齐 bootstrap.md 的 Makefile 多根目录探测写法与 deprecate 提醒，同步安装 ~/.claude/skills/bootstrap-agents；test_setup_context、test_memory 与 make check 全过
 
 ## 下次运行
 
-- [2026-12-07] 如需在 Claude Code 中直接调用 bootstrap-agents，补跑 npx skills add . --skill bootstrap-agents -a claude-code -g -y；同步更新本机仍指向旧 bootstrap-claude 路径的仓库提交钩子；另有 disco-elysium-narrative「对齐」有人可问分支与 Herdr App 派 codex/grok 待实测
+- [2026-12-07] 确认未推送提交是否推送到 origin/main；另有 disco-elysium-narrative「对齐」有人可问分支与 Herdr App 派 codex/grok 待实测

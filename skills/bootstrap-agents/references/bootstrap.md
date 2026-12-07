@@ -100,6 +100,22 @@ repository, so propose it and edit only after the user agrees.
   s=""; for p in "$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.gemini/config/skills" "$HOME/.codex/skills"; do [ -f "$p/bootstrap-agents/scripts/memory.py" ] && { s="$p/bootstrap-agents/scripts/memory.py"; break; }; done; [ -n "$s" ] || exit 0; python3 "$s" check PROJECT_MEMORY.md
   ```
 
+- For a GNU `Makefile` target (especially a local mandatory gate where a missing checker
+  should fail loudly instead of silently skipping), probe all four roots with `wildcard`
+  and allow callers to override `MEMORY_CHECKER`:
+
+  ```makefile
+  MEMORY_CHECKER ?= $(firstword $(wildcard \
+  	$(HOME)/.agents/skills/bootstrap-agents/scripts/memory.py \
+  	$(HOME)/.claude/skills/bootstrap-agents/scripts/memory.py \
+  	$(HOME)/.gemini/config/skills/bootstrap-agents/scripts/memory.py \
+  	$(HOME)/.codex/skills/bootstrap-agents/scripts/memory.py))
+
+  memory-check: ## 检查 PROJECT_MEMORY 大小／章节／行长（MEMORY_CHECKER 可覆盖）
+  	@test -n "$(MEMORY_CHECKER)" || { echo "memory-check: 未找到 bootstrap-agents/scripts/memory.py，请先安装 bootstrap-agents 或传 MEMORY_CHECKER=<路径>" >&2; exit 2; }
+  	$(PYTHON) "$(MEMORY_CHECKER)" check PROJECT_MEMORY.md
+  ```
+
 - The repository has no hook system: tell the user the option exists and leave it there.
 
 ## Compatibility

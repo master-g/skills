@@ -48,3 +48,4 @@ deprecate: ## 归档并卸载指定技能（需要 SKILL=<name>）
 	@# skills remove 不清理部分代理目录里的链接，卸载后它们指向已删除的目录
 	-find "$$HOME"/.*/skills -maxdepth 1 -name "$(SKILL)" -type l ! -exec test -e {} \; -print -delete 2>/dev/null
 	@echo "还需手工完成: ARCHIVE.md 的 description 改为以 DEPRECATED 开头并写明原因和替代技能；正文顶部加历史档案说明；更新 README.md 里 $(SKILL) 那一行。"
+	@test ! -d "skills/deprecated/$(SKILL)/scripts" || echo "注意: $(SKILL) 包含 scripts/，请检查外部仓库的 Makefile、pre-commit 钩子与指令文件是否仍硬编码旧路径。"
