@@ -1,0 +1,5 @@
+interface:
+  display_name: "delusional-prompting"
+  short_description: "把任务改写成大一个量级、带不变量和实证标准的 prompt"
+policy:
+  allow_implicit_invocation: false

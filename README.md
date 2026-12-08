@@ -32,6 +32,7 @@ npx skills add master-g/skills --skill '*' -g
 - `bootstrap-agents`: bootstrap and maintain cross-agent project instructions (`AGENTS.md`, `CLAUDE.md` pointer, `GEMINI.md` convergence) and `PROJECT_MEMORY.md` for Claude Code, Codex, and Antigravity.
 - `bootstrap-claude`: **DEPRECATED** — superseded by `bootstrap-agents` (which covers Claude Code, Codex, and Antigravity). Kept as `skills/deprecated/bootstrap-claude/ARCHIVE.md` for reference, without a discoverable SKILL.md entry. `make deprecate` removed the installed copy.
 - `codebase-to-book`: turn a codebase into a bilingual technical book.
+- `delusional-prompting`: rewrite a task as an order-of-magnitude goal with a hard invariant and an empirical proof bar, after @poteto's "your prompts should feel a little delusional"; hands the prompt back for confirmation before running it.
 - `disco-elysium-narrative`: write multi-voice Disco Elysium-style narratives.
 - `guide-me`: assess where the work stands from session history and progress records, then plan next steps from first principles.
 - `farm`: dispatch implementation from an expensive orchestrator model to a cheaper worker (host-native subagent or CLI), with acceptance gates.

@@ -51,6 +51,7 @@
 - [2026-11-25] disco-elysium-narrative 审计改造：style_eval.parse() 跳过界面行与思维阁（清 38 思维阁+549 界面行吞行污染，净语料单句 39%、祈使 5%）；用户确认支持可选难度档（【极简：失败】【传奇：成功】）；引入偏畸 Build、帮倒忙成功、平拍+破壁、跳离当场思维阁与非鸡汤温柔；draw 接入 10 种幽默机制
 - [2026-12-04] disco-elysium-narrative 写作前加「对齐」：用户确认四种跑偏都遇到过（现实细节编错、冷暖不对、篇幅或形式不对、没落到关心的点），选有条件问一轮，不用 grilling 式多轮、也不每次都问；用户定的冷暖盖过 draw.py 抽的安慰度，其余抽签项不进提问；无人可问时按假设写并列出假设
 - [2026-12-07] bootstrap-agents 迁自 bootstrap-claude，兼顾 Claude Code/Codex/Antigravity：AGENTS.md 唯一真源、默认保留 CLAUDE.md `@AGENTS.md` 指针、自动收敛 GEMINI.md；--validate 加 24 KB 字节 FAIL 门禁与 AGENTS.override.md WARN；Codex 配 agents/openai.yaml 防隐式触发
+- [2026-12-08] delusional-prompting 定为用户触发、只交付改写后的 prompt：自动触发会把普通优化擅自放大成删代码，违背最小改动且耗 token（用户选定）
 
 ## 失败尝试
 
@@ -69,8 +70,8 @@
 
 ## 上次会话
 
-- [2026-12-07] main，在 setup_context.py 实现 5 类 legacy bootstrap-claude 产物识别、修复 --validate 旧软链误判并新增 --upgrade-legacy 幂等升级，同步更新 SKILL.md/bootstrap.md/openai.yaml；单测、make check 及 dvine-rs/emukc 历史快照实测全过
+- [2026-12-08] main，按 @poteto 原帖（6 条一手帖子）重写未跟踪的 skills/delusional-prompting（改为用户触发、只改写 prompt）并补 README 一行；补 agents/openai.yaml 禁 Codex 隐式调用并已 make install（~/.agents/skills，Claude Code 软链）；prettier 与 make check 全过，技能未实跑，已提交，旧版备份在 /tmp/delusional-prompting-backup
 
 ## 下次运行
 
-- [2026-12-07] 确认未推送提交是否推送到 origin/main；另有 disco-elysium-narrative「对齐」有人可问分支与 Herdr App 派 codex/grok 待实测
+- [2026-12-08] 在新会话输入 /delusional-prompting 拿一个真实任务实跑验证；仍待：未推送提交是否推送、disco-elysium-narrative「对齐」有人可问分支与 Herdr App 派 codex/grok 实测
