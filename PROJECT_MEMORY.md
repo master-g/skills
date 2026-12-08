@@ -52,6 +52,7 @@
 - [2026-12-04] disco-elysium-narrative 写作前加「对齐」：用户确认四种跑偏都遇到过（现实细节编错、冷暖不对、篇幅或形式不对、没落到关心的点），选有条件问一轮，不用 grilling 式多轮、也不每次都问；用户定的冷暖盖过 draw.py 抽的安慰度，其余抽签项不进提问；无人可问时按假设写并列出假设
 - [2026-12-07] bootstrap-agents 迁自 bootstrap-claude，兼顾 Claude Code/Codex/Antigravity：AGENTS.md 唯一真源、默认保留 CLAUDE.md `@AGENTS.md` 指针、自动收敛 GEMINI.md；--validate 加 24 KB 字节 FAIL 门禁与 AGENTS.override.md WARN；Codex 配 agents/openai.yaml 防隐式触发
 - [2026-12-08] delusional-prompting 定为用户触发、只交付改写后的 prompt：自动触发会把普通优化擅自放大成删代码，违背最小改动且耗 token（用户选定）
+- [2026-12-08] 各 harness 的全局技能目录：Codex 0.174 读 ~/.agents/skills，只认 agents/openai.yaml 的 allow_implicit_invocation、不认 disable-model-invocation（会话技能列表实证）；pi 读 ~/.pi/agent/skills 和 ~/.agents/skills，按真实路径去重；agy 1.5.26 读 ~/.gemini/config/skills（同名优先）和 ~/.agents/skills
 
 ## 失败尝试
 
@@ -70,8 +71,8 @@
 
 ## 上次会话
 
-- [2026-12-08] main，按 @poteto 原帖（6 条一手帖子）重写未跟踪的 skills/delusional-prompting（改为用户触发、只改写 prompt）并补 README 一行；补 agents/openai.yaml 禁 Codex 隐式调用并已 make install（~/.agents/skills，Claude Code 软链）；prettier 与 make check 全过，技能未实跑，已提交，旧版备份在 /tmp/delusional-prompting-backup
+- [2026-12-08] main，检查技能安装对 Claude Code、Codex、pi、agy 的覆盖：Makefile 安装固定 AGENTS（claude-code codex pi antigravity）加 -y，deprecate 清理补两层目录；6 个用户触发技能补 openai.yaml，makemake、show-me-html 改为可隐式调用（用户选），AGENTS.md 写明两种标记成对；已重装 8 个技能、删 4 个悬空链接；make check 与 prettier 通过，已提交并推送
 
 ## 下次运行
 
-- [2026-12-08] 在新会话输入 /delusional-prompting 拿一个真实任务实跑验证；仍待：未推送提交是否推送、disco-elysium-narrative「对齐」有人可问分支与 Herdr App 派 codex/grok 实测
+- [2026-12-08] Codex 新会话确认那 6 个技能不再出现在技能列表；仍待：/delusional-prompting 实跑验证、disco-elysium-narrative「对齐」有人可问分支与 Herdr App 派 codex/grok 实测

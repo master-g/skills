@@ -1,0 +1,5 @@
+interface:
+  display_name: "ask-me"
+  short_description: "把待拍板的事项逐项问用户"
+policy:
+  allow_implicit_invocation: false

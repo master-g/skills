@@ -2,4 +2,4 @@ interface:
   display_name: "show-me-html"
   short_description: "生成可离线转发的编辑式 HTML 页面"
 policy:
-  allow_implicit_invocation: false
+  allow_implicit_invocation: true

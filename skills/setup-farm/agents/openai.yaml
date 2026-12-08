@@ -1,0 +1,5 @@
+interface:
+  display_name: "setup-farm"
+  short_description: "为 farm 检查本机 Pi、Codex、Grok 的模型目录"
+policy:
+  allow_implicit_invocation: false

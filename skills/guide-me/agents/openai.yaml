@@ -1,0 +1,5 @@
+interface:
+  display_name: "guide-me"
+  short_description: "评估当前进度并给出下一步建议"
+policy:
+  allow_implicit_invocation: false

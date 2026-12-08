@@ -51,7 +51,7 @@
 <!-- 命名约定、格式规则、架构偏好。例: 函数用 snake_case、组件单文件、优先组合而非继承 -->
 
 - Markdown 以简体中文为主，代码标识、命令、文件名保持英文；格式由 `.prettierrc` 决定（2 空格、80 列、双引号、分号、trailingComma es5）。
-- `SKILL.md` frontmatter 含 `name`、`description`、`license: MIT`；只由用户触发的技能加 `disable-model-invocation: true`。
+- `SKILL.md` frontmatter 含 `name`、`description`、`license: MIT`；只由用户触发的技能加 `disable-model-invocation: true`，同时加 `agents/openai.yaml` 写 `policy.allow_implicit_invocation: false`（Codex 只认后者），两者成对出现。
 - 技能文档的写法遵循 writing-for-agents：正向措辞、按需披露、章节按标题名引用。
 - Python 脚本只用标准库，报告文本中英混用、PASS/FAIL 用中文。
 

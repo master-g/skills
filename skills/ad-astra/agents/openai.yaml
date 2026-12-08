@@ -1,0 +1,5 @@
+interface:
+  display_name: "ad-astra"
+  short_description: "陪练式重造算法、模拟器或模型"
+policy:
+  allow_implicit_invocation: false

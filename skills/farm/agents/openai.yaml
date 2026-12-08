@@ -1,0 +1,5 @@
+interface:
+  display_name: "farm"
+  short_description: "把实施任务派给子代理或 worker CLI 并验证"
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,5 @@
+interface:
+  display_name: "storage-price-is-too-damn-high"
+  short_description: "盘点 Mac 磁盘占用并出分档清理计划"
+policy:
+  allow_implicit_invocation: false
