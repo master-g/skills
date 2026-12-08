@@ -3,7 +3,7 @@
 方法出处：Vercel《How our agents build on-brand pages with design.md》(2026-08-31)。
 五个提示词冻结成场景，指引是轮次之间唯一变化的东西，输出的任何差异都能追溯到指引。
 
-本目录是同一机制的最小版：**五个场景 + 一套轮次流程**。不需要模型评委、
+本目录是同一机制的最小版：**六个场景 + 一套轮次流程**。不需要模型评委、
 不需要盲评工具，从「一个交付物 + 一次人工对比」起步。
 
 ## 场景清单
@@ -15,6 +15,7 @@
 | `code-review/`       | code-review       | 结构 diff + 折叠 + 勾选框        |
 | `concept-explainer/` | concept-explainer | 滑块驱动实时模型（先写模型函数） |
 | `triage-board/`      | triage-board      | 拖拽 + 键盘替代 + 计数回显       |
+| `slide-deck/`        | slide-deck        | 固定画布翻页 + 地址同步 + 打印   |
 
 ## 轮次流程
 

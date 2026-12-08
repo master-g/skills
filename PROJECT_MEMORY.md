@@ -53,6 +53,10 @@
 - [2026-12-07] bootstrap-agents 迁自 bootstrap-claude，兼顾 Claude Code/Codex/Antigravity：AGENTS.md 唯一真源、默认保留 CLAUDE.md `@AGENTS.md` 指针、自动收敛 GEMINI.md；--validate 加 24 KB 字节 FAIL 门禁与 AGENTS.override.md WARN；Codex 配 agents/openai.yaml 防隐式触发
 - [2026-12-08] delusional-prompting 定为用户触发、只交付改写后的 prompt：自动触发会把普通优化擅自放大成删代码，违背最小改动且耗 token（用户选定）
 - [2026-12-08] 各 harness 的全局技能目录：Codex 0.174 读 ~/.agents/skills，只认 agents/openai.yaml 的 allow_implicit_invocation、不认 disable-model-invocation（会话技能列表实证）；pi 读 ~/.pi/agent/skills 和 ~/.agents/skills，按真实路径去重；agy 1.5.26 读 ~/.gemini/config/skills（同名优先）和 ~/.agents/skills
+- [2026-12-08] show-me-html 图表风格按 lieflat-charts 实测收敛（用户定）：图内字下限 8 且保持 AA、图卡标题 Plex Sans 粗体、隐形卡片保留红主角、编号 J/E/K/D；借鉴只走「测量→规格→没读过上游的执行者实现→独立性比对」，记录在 docs/research/2026-12-08-*.md
+- [2026-12-08] show-me-html slide-deck 用 1600×900 固定画布等比缩放加命名 `@page slide`（三种原型里只有它在任意窗口保持 16:9、PDF 页数等于幻灯片数）；PDF 只在用户要时出（用户定）
+- [2026-12-08] show-me-html 交互图的连线抖动写 `stroke-opacity`，不改 `opacity`：聚焦态 CSS 靠覆盖 `opacity` 做高亮，`.net-link.hot` 另用 `stroke-opacity: 1` 盖掉抖动
+- [2026-12-08] show-me-html 的 `test_cdp_signal_closes_chrome_and_removes_profile` 偶发失败（HEAD 同样，3 次约 1 次）：失败时有 Chrome 渲染子进程成孤儿留在 TMPDIR 的 profile 上；只在负载 80–160 下观察过，成因未证实，未修
 
 ## 失败尝试
 
@@ -71,8 +75,8 @@
 
 ## 上次会话
 
-- [2026-12-08] main，检查技能安装对 Claude Code、Codex、pi、agy 的覆盖：Makefile 安装固定 AGENTS（claude-code codex pi antigravity）加 -y，deprecate 清理补两层目录；6 个用户触发技能补 openai.yaml，makemake、show-me-html 改为可隐式调用（用户选），AGENTS.md 写明两种标记成对；已重装 8 个技能、删 4 个悬空链接；make check 与 prettier 通过，已提交并推送
+- [2026-12-08] main，show-me-html 图表按 lieflat-charts 测量收敛并补 slide 能力：59 张图换写法、18 张上游示例数据与文案重写、编号改 J/E/K/D，slide-deck 换成固定画布方案；独立性比对零重合，gallery 探针 0 问题，make check 通过，test_build 148 项除上条偶发外全过；已提交并推送
 
 ## 下次运行
 
-- [2026-12-08] Codex 新会话确认那 6 个技能不再出现在技能列表；仍待：/delusional-prompting 实跑验证、disco-elysium-narrative「对齐」有人可问分支与 Herdr App 派 codex/grok 实测
+- [2026-12-08] Codex 新会话确认 6 个用户触发技能不再出现在列表；/delusional-prompting 实跑验证；disco-elysium-narrative「对齐」有人可问分支与 Herdr App 派 codex/grok 实测。用户确认后提交 show-me-html 图表收敛这一轮；其后仍待：同数据新旧图盲选、通栏图补窄屏版（500px 下图内字 4.1–4.6px）、slide 两图页图内字偏小、定时驱动图在 slide 里的行为与非 Chrome 浏览器

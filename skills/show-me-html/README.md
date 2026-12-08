@@ -70,12 +70,12 @@ effective-html 已由本 skill 取代并从仓库删除，历史内容见 Git �
 
 ## 第三方组件
 
-| 组件                                                                                                     | 版本    | 许可                      | 位置                                |
-| -------------------------------------------------------------------------------------------------------- | ------- | ------------------------- | ----------------------------------- |
-| [basecoat](https://basecoatui.com)（只保留 JS 行为层）                                                   | 1.0.2   | MIT © Ronan Berder        | `assets/vendor/LICENSE-basecoat.md` |
-| [lucide](https://lucide.dev) 图标                                                                        | 1.31.0  | ISC © Lucide Contributors | `assets/vendor/LICENSE-lucide.txt`  |
-| [Temml](https://temml.org) 公式编译                                                                      | 0.13.5  | MIT © Ron Kok             | `assets/vendor/LICENSE-temml.txt`   |
-| [pele](https://github.com/obsidianmd/pele) Mermaid 图编译（只在构建时运行）                              | 1.13.0  | MIT © kepano              | `assets/vendor/LICENSE-pele.txt`    |
-| [lieflat-charts](https://github.com/larashero3-dotcom/lieflat-charts) 图型概念与选型规则来源，无代码衍生 | eace082 | 不适用                    | —                                   |
+| 组件                                                                                                                               | 版本             | 许可                      | 位置                                |
+| ---------------------------------------------------------------------------------------------------------------------------------- | ---------------- | ------------------------- | ----------------------------------- |
+| [basecoat](https://basecoatui.com)（只保留 JS 行为层）                                                                             | 1.0.2            | MIT © Ronan Berder        | `assets/vendor/LICENSE-basecoat.md` |
+| [lucide](https://lucide.dev) 图标                                                                                                  | 1.31.0           | ISC © Lucide Contributors | `assets/vendor/LICENSE-lucide.txt`  |
+| [Temml](https://temml.org) 公式编译                                                                                                | 0.13.5           | MIT © Ron Kok             | `assets/vendor/LICENSE-temml.txt`   |
+| [pele](https://github.com/obsidianmd/pele) Mermaid 图编译（只在构建时运行）                                                        | 1.13.0           | MIT © kepano              | `assets/vendor/LICENSE-pele.txt`    |
+| [lieflat-charts](https://github.com/larashero3-dotcom/lieflat-charts) 图型概念、选型规则与测量得出的风格参数来源，无代码与内容衍生 | eace082、4b4e75b | 不适用                    | —                                   |
 
-前三项的代码都以内联形式进入产出的 HTML，转发页面即在转发这些代码，许可条款随之适用；pele 只在构建时运行，进入产出的是它编译出的 SVG；lieflat-charts 只提供图型概念，没有代码进入产出。
+前三项的代码都以内联形式进入产出的 HTML，转发页面即在转发这些代码，许可条款随之适用；pele 只在构建时运行，进入产出的是它编译出的 SVG；lieflat-charts 只提供图型概念和风格参数，没有代码、示例数据或文案进入产出。

@@ -109,7 +109,7 @@
           <p class="eyebrow">show-me-html · 图型参考实现</p>
           <h1>交互大图 · Big</h1>
           <p class="lede">
-            B1–B3：一图一卡，整页幅面；节点或路径多到静态读不出时才用，必须
+            D01–D03：一图一卡，整页幅面；节点或路径多到静态读不出时才用，必须
             hover / 钉住。
           </p>
           <p>
@@ -122,14 +122,14 @@
         <section id="charts">
           <h2>3 张</h2>
           <div class="charts">
-            <figure class="fig wide" data-chart="B1">
+            <figure class="fig wide" data-chart="D01">
               <div class="fig-box">
                 <div class="fig-head">
                   <span class="fig-title" id="fig-bigcircular-t"
-                    >Six hundred collaborations, one ring</span
+                    >150 对常一起买的商品，六成多不在同一个品类</span
                   >
                   <span class="fig-tools" data-md-skip
-                    ><span class="fig-id">B1 · Circular Graph · Dense</span
+                    ><span class="fig-id">D01 · 环形关系大图</span
                     ><button
                       type="button"
                       class="fig-replay btn"
@@ -141,8 +141,11 @@
                   >
                 </div>
                 <p class="fig-sub">
-                  60 repos · line = shared contributors · hover a repo to light
-                  up its world
+                  一点 = 一种商品，按五个品类排成环 · 点越大出现的小票越多 · 线
+                  = 一个月里常一起买 · 线越粗一起买的次数越多
+                </p>
+                <p class="fig-hint" data-md-skip>
+                  悬停或 Tab 到一种商品，只留它的搭配，其余淡出
                 </p>
                 <svg
                   id="bigcircular"
@@ -151,24 +154,31 @@
                   aria-labelledby="bigcircular-title bigcircular-desc"
                 >
                   <title id="bigcircular-title">
-                    Six hundred collaborations, one ring
+                    社区超市 64 种商品之间的一起购买关系
                   </title>
                   <desc id="bigcircular-desc">
-                    60 repos · line = shared contributors
+                    64 种商品之间有 150 对常一起买的组合，其中 95 对跨品类，占
+                    63%；跨品类里生鲜配日化最多，15 对；纸巾出现在 6,700
+                    张小票里，是最常买的一种
                   </desc>
                 </svg>
-                <p class="fig-src">CIRCULAR GRAPH · DENSE · GIT LOG</p>
+                <p class="fig-src">
+                  演示数据 · 社区超市收银小票 · 2026 年 10 月
+                </p>
               </div>
+              <figcaption>
+                货架按品类摆，购物篮却跨着装：常一起买的组合里，跨品类的比同品类的多出七成。
+              </figcaption>
             </figure>
 
-            <figure class="fig wide" data-chart="B2">
+            <figure class="fig wide" data-chart="D02">
               <div class="fig-box">
                 <div class="fig-head">
                   <span class="fig-title" id="fig-bigforce-t"
-                    >A galaxy of one hundred eighty services</span
+                    >空港分拨中心件量全城最多，干线也通得最广</span
                   >
                   <span class="fig-tools" data-md-skip
-                    ><span class="fig-id">B2 · Force Graph · Dense</span
+                    ><span class="fig-id">D02 · 力导向大图</span
                     ><button
                       type="button"
                       class="fig-replay btn"
@@ -180,8 +190,11 @@
                   >
                 </div>
                 <p class="fig-sub">
-                  8 domains self-organize · node = call volume · drag anything,
-                  the galaxy fights back
+                  大圆 = 分拨中心，小点 = 网点 · 点越大日均件量越多 · 粗线 =
+                  中心之间的干线 · 细线 = 网点归属与网点间调拨
+                </p>
+                <p class="fig-hint" data-md-skip>
+                  拖动任意节点，网络会被拉开再弹回；悬停看名称和件量
                 </p>
                 <svg
                   id="bigforce"
@@ -190,24 +203,31 @@
                   aria-labelledby="bigforce-title bigforce-desc"
                 >
                   <title id="bigforce-title">
-                    A galaxy of one hundred eighty services
+                    全市 7 个快递分拨中心与 161 个网点的分拨网络
                   </title>
                   <desc id="bigforce-desc">
-                    8 domains self-organize · node = call volume
+                    全市日均 13.3 万件；空港分拨中心 2.3 万件，占 17.5%
+                    最多，与另外 5 个中心通干线；港区 1.4
+                    万件最少；城东件量第二，只和江北、南站通干线
                   </desc>
                 </svg>
-                <p class="fig-src">FORCE GRAPH · DENSE · SERVICE MESH</p>
+                <p class="fig-src">
+                  演示数据 · 快递分拨调度系统 · 2026 年 11 月
+                </p>
               </div>
+              <figcaption>
+                城东件量排第二，却只和江北、南站通干线，发往空港的件要多转一次。
+              </figcaption>
             </figure>
 
-            <figure class="fig wide" data-chart="B3">
+            <figure class="fig wide" data-chart="D03">
               <div class="fig-box">
                 <div class="fig-head">
                   <span class="fig-title" id="fig-threads-t"
                     >24 个服务，没有一个绕得开没人维护的 legacy-auth</span
                   >
                   <span class="fig-tools" data-md-skip
-                    ><span class="fig-id">B3 · Threads</span
+                    ><span class="fig-id">D03 · 多段路径图</span
                     ><button
                       type="button"
                       class="fig-replay btn"
@@ -293,45 +313,61 @@
         const halo =
           "paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round"; // 文字描边遮线
 
-        // ════ B1 · Circular Graph · Dense ════
+        // ════ D01 · 环形关系大图 ════
         (() => {
-          // 环形弦膜：60 个仓库按 5 个组织排成环，弦 = 共享贡献者。hover 一个仓库只留它的邻接，其余淡出；重播按钮重来。
-          const ORGS = [
-            ["platform", 16, INK],
-            ["product", 14, I70],
-            ["data", 12, I60],
-            ["infra", 10, I45],
-            ["labs", 8, I30],
+          // 环形弦膜：64 种商品按 5 个品类排成环，弦 = 一个月里常一起买（同品类 13%、跨品类 5% 的概率连线），点越大出现的小票越多。
+          // hover 一种商品只留它的邻接，其余淡出；重播按钮重来。种子选过：没有零连线的孤点
+          // 2026-12 规格（交互大图只做适用的部分）：弦最细 0.68，不低于 floor，线宽不动；弦上的 opacity 区分同品类 / 跨品类，
+          // 聚焦态的 CSS 也改 opacity，所以不换成 stroke-opacity、不加抖动。商品名与图例走 cat，对比度取 --chart-label。
+          const { cat } = showMeChart;
+          const CATS = [
+            [
+              "生鲜",
+              "鸡蛋 牛奶 西红柿 黄瓜 猪肉 鸡胸肉 香蕉 苹果 土豆 青菜 豆腐 鲜鱼 葡萄 胡萝卜 洋葱",
+              INK,
+            ],
+            [
+              "粮油调味",
+              "大米 食用油 面粉 挂面 酱油 醋 盐 白糖 料酒 蚝油 豆瓣酱 火锅底料 速冻水饺 鸡精",
+              I70,
+            ],
+            [
+              "零食饮料",
+              "矿泉水 可乐 啤酒 薯片 饼干 方便面 酸奶 巧克力 瓜子 果汁 坚果 辣条 茶饮料",
+              I60,
+            ],
+            [
+              "日化",
+              "纸巾 洗衣液 牙膏 洗发水 沐浴露 洗洁精 垃圾袋 保鲜膜 湿巾 牙刷 洗手液 香皂",
+              I45,
+            ],
+            [
+              "母婴",
+              "纸尿裤 奶粉 婴儿米粉 儿童牙膏 奶瓶 宝宝面条 磨牙棒 婴儿湿巾 隔尿垫 婴儿洗衣液",
+              I30,
+            ],
           ];
           const nodes = [];
-          ORGS.forEach(([org, count], oi) => {
-            for (let i = 0; i < count; i++) {
-              const heavy =
+          CATS.forEach(([, list], ci) => {
+            // value = 出现在多少张小票里（百张）；每类前两种是常备大单品
+            list.split(" ").forEach((name, i) => {
+              const v =
                 i < 2
-                  ? 30 + rnd(oi + 1, i + 2) * 45
-                  : 4 + rnd(oi + 3, i + 7) * 16;
-              nodes.push({
-                name:
-                  org +
-                  "/" +
-                  org.slice(0, 2) +
-                  "-" +
-                  String(i + 1).padStart(2, "0"),
-                org: oi,
-                value: Math.round(heavy),
-              });
-            }
+                  ? 26 + rnd(ci + 11, i + 5) * 44
+                  : 3 + rnd(ci + 13, i + 17) * 17;
+              nodes.push({ name, cat: ci, value: Math.round(v) });
+            });
           });
           const links = [];
           nodes.forEach((a, i) =>
             nodes.forEach((b, j) => {
               if (j <= i) return;
-              const same = a.org === b.org;
-              if (rnd(i + 1, j + 2) < (same ? 0.16 : 0.045))
+              const same = a.cat === b.cat;
+              if (rnd(i + 6, j + 8) < (same ? 0.13 : 0.05))
                 links.push({
                   s: i,
                   t: j,
-                  w: 1 + Math.round(rnd(i + 2, j + 3) * 6),
+                  w: 1 + Math.round(rnd(i + 7, j + 4) * 5),
                   same,
                 });
             })
@@ -371,28 +407,25 @@
                 cx: x,
                 cy: y,
                 r,
-                fill: ORGS[n.org][2],
+                fill: CATS[n.cat][2],
                 class: "pop",
                 style: `animation-delay:${i * 0.015}s`,
               });
-              tip(g, `${n.name} — ${n.value} contributors`);
-              if (n.value >= 26) {
+              tip(g, `${n.name} · 出现在 ${fmt(n.value * 100)} 张小票里`);
+              if (n.value >= 24) {
                 const [lx, ly] = pol(cx, cy, R + r + 6, a),
                   flip = Math.cos(a * D2R) < 0;
                 txt(
                   g,
-                  {
+                  cat({
                     x: lx,
                     y: ly,
-                    "font-size": 9,
-                    "font-weight": 600,
-                    fill: MUTED,
                     "text-anchor": flip ? "end" : "start",
                     "dominant-baseline": "middle",
                     transform: `rotate(${flip ? a + 180 : a} ${lx} ${ly})`,
-                    class: "fade",
+                    class: "name fade",
                     style: `animation-delay:${0.5 + i * 0.015}s`,
-                  },
+                  }),
                   n.name
                 );
               }
@@ -422,36 +455,28 @@
               g.addEventListener("mouseleave", blur);
               g.addEventListener("blur", blur);
             });
-            ORGS.forEach(([org, , shade], oi) => {
+            CATS.forEach(([name, , shade], oi) => {
               el(s, "circle", { cx: 24, cy: 24 + oi * 16, r: 4, fill: shade });
-              txt(
-                s,
-                {
-                  x: 34,
-                  y: 27 + oi * 16,
-                  "font-size": 9,
-                  "font-weight": 600,
-                  fill: MUTED,
-                },
-                org
-              );
+              txt(s, cat({ x: 34, y: 27 + oi * 16 }), name);
             });
           });
         })();
 
-        // ════ B2 · Force Graph · Dense ════
+        // ════ D02 · 力导向大图 ════
         (() => {
-          // 力导向星系：8 个域中心各带一群服务，弹簧 + 斥力 + 向心，rAF 松弛；拖任何节点，星系会反抗。
+          // 力导向分拨网：7 个分拨中心各带一群网点，中心件量 = 所辖网点之和；弹簧 + 斥力 + 向心，rAF 松弛；拖任何节点，网络会被拉开再弹回。
+          // 2026-12 规格（交互大图只做适用的部分）：连线最细 0.5，不低于 floor，线宽不动；连线 opacity 区分干线 / 归属 / 调拨，不抖。
+          // 中心名压在节点色上，走 cat 的字号与字重，墨色仍按节点明度取墨或纸色，保 4.5 的对比度。
+          const { cat } = showMeChart;
           const DOMAINS = [
-            ["auth", 26, INK],
-            ["billing", 24, I90],
-            ["content", 28, I70],
+            ["空港", 30, INK],
+            ["城东", 26, I90],
             // 中心节点的名字写在节点上：墨 / 纸色字只在 I70 以深或 I30 以浅的底上过 4.5:1，所以不用 I60 / I45
-            ["search", 20, I70],
-            ["notify", 22, I70],
-            ["media", 20, I30],
-            ["analytics", 18, I30],
-            ["edge", 14, I30],
+            ["江北", 24, I70],
+            ["高新", 22, I70],
+            ["南站", 21, I30],
+            ["西郊", 20, I30],
+            ["港区", 18, I30],
           ];
           const nodes = [],
             links = [];
@@ -459,29 +484,32 @@
             const hi = nodes.length;
             nodes.push({
               name: dom,
-              value: 60 + Math.round(rnd(di + 1, 3) * 50),
+              full: dom + "分拨中心",
+              value: 0,
               hub: true,
               shade,
               dom: di,
             });
             for (let i = 0; i < count; i++) {
+              // value = 日均件量（百件）；每区前四个是大网点
               const v =
-                i < 3
-                  ? 14 + rnd(di + 2, i + 4) * 18
-                  : 2 + rnd(di + 5, i + 9) * 9;
+                i < 4
+                  ? 12 + rnd(di + 6, i + 3) * 18
+                  : 1.5 + rnd(di + 8, i + 14) * 9;
               const idx = nodes.length;
               nodes.push({
-                name: dom + "-" + String(i + 1).padStart(2, "0"),
+                name: dom + "网点 " + String(i + 1).padStart(2, "0"),
                 value: Math.round(v),
                 hub: false,
                 shade,
                 dom: di,
               });
+              nodes[hi].value += Math.round(v);
               links.push([idx, hi, 0.5 + v * 0.05, I22, 0.5, 30]);
-              if (i > 1 && rnd(di + 3, i + 11) < 0.22)
+              if (i > 1 && rnd(di + 4, i + 21) < 0.2)
                 links.push([
                   idx,
-                  hi + 1 + Math.floor(rnd(di + 4, i + 13) * i),
+                  hi + 1 + Math.floor(rnd(di + 9, i + 6) * i),
                   0.5,
                   I14,
                   0.4,
@@ -496,18 +524,18 @@
           });
           for (let a = 0; a < H; a++)
             for (let b = a + 1; b < H; b++)
-              if (rnd(a + 7, b + 9) < 0.42)
+              if (rnd(a + 12, b + 15) < 0.45)
                 links.push([
                   hubIdx[a],
                   hubIdx[b],
-                  1.6 + rnd(a + 2, b + 3) * 2.2,
+                  1.6 + rnd(a + 5, b + 8) * 2.2,
                   I30,
                   0.65,
                   150,
                 ]);
-          for (let k = 0; k < 26; k++) {
-            const a = 1 + Math.floor(rnd(k + 1, 17) * (nodes.length - 1)),
-              b = 1 + Math.floor(rnd(k + 3, 23) * (nodes.length - 1));
+          for (let k = 0; k < 22; k++) {
+            const a = 1 + Math.floor(rnd(k + 4, 29) * (nodes.length - 1)),
+              b = 1 + Math.floor(rnd(k + 6, 31) * (nodes.length - 1));
             if (
               a !== b &&
               nodes[a].dom !== nodes[b].dom &&
@@ -520,11 +548,14 @@
             const W = 900,
               H2 = 640;
             nodes.forEach((n, i) => {
+              // 起始角整体转 45°：7 个簇从这里出发，松弛后中心节点都留在画框内
               const [x, y] = pol(
                 W / 2,
                 H2 / 2,
                 n.hub ? 170 : 190 + rnd(i, 5) * 60,
-                n.dom * 45 + rnd(i, 9) * 40
+                45 +
+                  (n.dom * 360) / DOMAINS.length +
+                  rnd(i, 9) * (320 / DOMAINS.length)
               );
               n.x = x;
               n.y = y;
@@ -550,17 +581,16 @@
                 stroke: n.hub ? PAPER : "none",
                 "stroke-width": n.hub ? 2 : 0,
               });
-              tip(g, `${n.name} — ${n.value}k calls/day`);
+              tip(g, `${n.full || n.name} · 日均 ${fmt(n.value * 100)} 件`);
               if (n.hub)
                 txt(
                   g,
-                  {
-                    y: 3.5,
-                    "font-size": 9.5,
-                    "font-weight": 600,
+                  cat({
+                    y: 3.2,
+                    "font-weight": 500,
                     fill: n.shade === I30 ? INK : PAPER,
                     "text-anchor": "middle",
-                  },
+                  }),
                   n.name
                 );
               return g;
@@ -671,12 +701,15 @@
           });
         })();
 
-        // ════ B3 · Threads ════
+        // ════ D03 · 多段路径图 ════
         (() => {
           // 丝线三联：一线 = 一条依赖路径（服务 → 内部库 → 基础设施）。每列节点等距排开，节点是一根发丝宽的竖结，
           // 高 ∝ 经过的路径数；线在结里按相邻一列的顺序排好再收拢，两列之间散开。主角 = 经过 legacy-auth 的一束。
           // 悬停单线看路径，悬停 / Tab 节点看整束，点击钉住，点空白或 Esc 释放；读数写在状态栏。
-          const { G, jit, tick, label } = showMeChart;
+          // 2026-12 规格（交互大图只做适用的部分）：丝线编码路径，从 0.45 提到 floor，主角一束用 hairMax；结用 rung。
+          // 丝线的明度只有主角 / 偶尔加深两档，聚焦态靠 CSS 改 opacity，不加透明度抖动；弯度抖动保留。
+          // 节点名走 cat（服务与库名是代码标识，保留等宽字），路径数走 num 的字重与墨色，列头走 unit。
+          const { G, jit, num, cat, unit } = showMeChart;
           const SVC =
             "web ios android admin checkout cart search reco feed notify mail sms billing invoice report export import partner-api open-api webhook cron etl ml-train audit".split(
               " "
@@ -812,9 +845,9 @@
                 "stroke-width": w,
                 "pointer-events": "none",
               });
-            const gMass = layer(G.ink.mass, G.line.thread),
-              gQuiet = layer(G.ink.quiet, G.line.thread),
-              gHero = layer(HERO, G.line.heroThread);
+            const gMass = layer(G.ink.mass, G.line.floor),
+              gQuiet = layer(G.ink.quiet, G.line.floor),
+              gHero = layer(HERO, G.line.hairMax);
             // 热区：不画出来，只接指针
             const gHit = el(s, "g", {
               fill: "none",
@@ -844,7 +877,7 @@
                 const x = X[c],
                   y = yAt(c, j),
                   n = via[c][j].length,
-                  h = Math.max(n * STEP, G.line.hero),
+                  h = Math.max(n * STEP, G.line.rung),
                   hero = c === 1 && j === LEG,
                   side = c === 0 ? -1 : 1;
                 const node = el(s, "g", { class: "nodelab", tabindex: 0 });
@@ -859,7 +892,7 @@
                   y1: y - h / 2,
                   y2: y + h / 2,
                   stroke: G.ink.strong,
-                  "stroke-width": G.line.hero,
+                  "stroke-width": G.line.rung,
                 });
                 const at = {
                   x: x + side * 5,
@@ -873,18 +906,20 @@
                   });
                   const t = txt(
                     g,
-                    tick({
+                    cat({
                       ...at,
                       y,
                       "dominant-baseline": "central",
-                      fill: hero ? HERO_TEXT : G.ink.note,
+                      fill: hero ? HERO_TEXT : G.ink.label,
+                      class: null,
                       style: halo,
                     }),
                     name
                   );
                   el(t, "tspan", {
                     dx: 3,
-                    fill: hero ? HERO_TEXT : G.ink.note,
+                    "font-weight": 600,
+                    fill: hero ? HERO_TEXT : G.ink.strong,
                   }).textContent = n;
                   const b = t.getBBox();
                   bg.setAttribute("x", b.x - 1.5);
@@ -892,12 +927,12 @@
                   bg.setAttribute("width", b.width + 3);
                   bg.setAttribute("height", b.height + 2);
                 } else {
-                  txt(g, label({ ...at, y: y - 1, style: halo }), name);
+                  txt(g, cat({ ...at, y: y - 1, style: halo }), name);
                   txt(
                     g,
-                    tick({
+                    num({
                       ...at,
-                      y: y - 1 + G.type.label * 1.25,
+                      y: y - 1 + G.type.num * 1.25,
                       style: halo,
                     }),
                     n
@@ -909,12 +944,7 @@
             COLS.forEach((names, c) =>
               txt(
                 s,
-                tick({
-                  x: X[c],
-                  y: 16,
-                  "text-anchor": "middle",
-                  "letter-spacing": G.type.track * 4,
-                }),
+                unit({ x: X[c], y: 16, "text-anchor": "middle" }),
                 `${HEADS[c]} · ${names.length}`
               )
             );

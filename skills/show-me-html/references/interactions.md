@@ -112,32 +112,134 @@ recount();
 
 ## 幻灯片键盘导航
 
-```js
-const slides = [...document.querySelectorAll(".slide")];
-let cur = 0;
-const show = (i) => {
-  cur = Math.max(0, Math.min(slides.length - 1, i));
-  slides[cur].scrollIntoView({ behavior: "smooth" });
-  document.getElementById("pageno").textContent =
-    `${cur + 1} / ${slides.length}`;
-  location.hash = "s" + (cur + 1);
-};
-addEventListener("keydown", (e) => {
-  if (["ArrowRight", "PageDown", " "].includes(e.key)) {
-    e.preventDefault();
-    show(cur + 1);
-  }
-  if (["ArrowLeft", "PageUp"].includes(e.key)) {
-    e.preventDefault();
-    show(cur - 1);
-  }
-  if (e.key === "Home") show(0);
-  if (e.key === "End") show(slides.length - 1);
-});
-show(+(location.hash.match(/\d+/) || [1])[0] - 1);
+`slide-deck` 的固定画布、翻页、地址同步和打印前画图都靠这一段脚本，放在页面脚本的**最后**（图表块的 `reveal(...)` 都已调用之后）。画布几何和打印规则在 `show-me.css`，脚本只做状态。翻页控件写在 `.layout` 之后、`<!--SHOW-ME:JS-->` 之前（`main` 的直接子元素只能是 `section`）：
+
+```html
+<nav class="deck-nav" data-md-skip aria-label="翻页">
+  <button
+    type="button"
+    class="btn"
+    data-variant="ghost"
+    data-size="icon-sm"
+    data-deck-prev
+    aria-label="上一页"
+    title="上一页（←）"
+  >
+    <i data-lucide="chevron-left"></i>
+  </button>
+  <span class="deck-pos" aria-live="polite">1 / 8</span>
+  <button
+    type="button"
+    class="btn"
+    data-variant="ghost"
+    data-size="icon-sm"
+    data-deck-next
+    aria-label="下一页"
+    title="下一页（→）"
+  >
+    <i data-lucide="chevron-right"></i>
+  </button>
+  <span class="deck-hint">← → 翻页</span>
+</nav>
 ```
 
-页面上必须写明「← → 翻页」，否则读者不知道能翻。
+```js
+(() => {
+  const slides = [...document.querySelectorAll("main#doc > section.slide")];
+  const N = slides.length;
+  if (!N) return;
+  const narrow = matchMedia("(max-width: 640px)");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  const pos = document.querySelector(".deck-nav .deck-pos");
+  const charts = (s) => s.querySelectorAll("figure[data-chart] svg");
+  const entered = new Set();
+  let cur = -1;
+  /* ?slide=N 为准，兼容 #N 和 #sN */
+  const parse = () => {
+    const q = new URLSearchParams(location.search).get("slide");
+    const h = location.hash.match(/^#s?(\d+)$/);
+    const n = parseInt(q || (h && h[1]) || "1", 10);
+    return Math.min(N, Math.max(1, n || 1)) - 1;
+  };
+  const show = (i) => {
+    i = Math.min(N - 1, Math.max(0, i));
+    if (i === cur) return;
+    if (cur >= 0) {
+      slides[cur].classList.remove("is-current");
+      slides[cur].classList.add("seen"); // 回来时图停在终态
+    }
+    slides[i].classList.add("is-current");
+    cur = i;
+    if (!entered.has(i)) {
+      entered.add(i);
+      /* 首次进入：重画本页的图，入场动画从头播 */
+      if (!reduce.matches) charts(slides[i]).forEach((s) => s._replay?.());
+    }
+    if (pos) pos.textContent = `${i + 1} / ${N}`;
+    const u = new URL(location.href);
+    u.searchParams.set("slide", String(i + 1));
+    u.hash = "";
+    try {
+      history.replaceState(history.state, "", u); // 不为每次翻页加一条历史
+    } catch (e) {}
+  };
+  /* 同步画好所有页的图：打印不依赖翻页，也不依赖异步的 beforeprint */
+  slides.forEach((s) => charts(s).forEach((svg) => svg._replay?.()));
+  const fit = () =>
+    document.documentElement.style.setProperty(
+      "--k",
+      String(Math.min(innerWidth / 1600, innerHeight / 900))
+    );
+  fit();
+  addEventListener("resize", fit);
+  document.body.classList.add("deck-on");
+  /* 焦点在这些控件上时，方向键和空格归控件 */
+  const SKIP =
+    'input, select, textarea, [contenteditable=""], [contenteditable="true"], ' +
+    '[role="slider"], [role="spinbutton"], [role="listbox"], [role="tablist"], ' +
+    '[role="menu"], .fig [tabindex], svg [tabindex]';
+  addEventListener("keydown", (e) => {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (narrow.matches) return; // 窄屏是长文，键盘交还浏览器滚动
+    const t = e.target instanceof Element ? e.target : null;
+    if (t?.closest(SKIP)) return;
+    if (e.key === " " && t?.closest("button, a[href], summary")) return;
+    let to = null;
+    if (["ArrowRight", "PageDown"].includes(e.key)) to = cur + 1;
+    else if (["ArrowLeft", "PageUp"].includes(e.key)) to = cur - 1;
+    else if (e.key === " ") to = e.shiftKey ? cur - 1 : cur + 1;
+    else if (e.key === "Home") to = 0;
+    else if (e.key === "End") to = N - 1;
+    if (to === null) return;
+    e.preventDefault();
+    show(to);
+  });
+  document
+    .querySelector(".deck-nav [data-deck-prev]")
+    ?.addEventListener("click", () => show(cur - 1));
+  document
+    .querySelector(".deck-nav [data-deck-next]")
+    ?.addEventListener("click", () => show(cur + 1));
+  /* 地址栏里改 #N 时以 hash 为准（此时 ?slide 还是上一页） */
+  addEventListener("hashchange", () => {
+    const h = location.hash.match(/^#s?(\d+)$/);
+    if (h) show(+h[1] - 1);
+  });
+  addEventListener("popstate", () => show(parse()));
+  show(parse());
+})();
+```
+
+这段脚本兑现的行为，每条都在原型实验里用无头 Chrome 量过：
+
+- **地址**：`?slide=N` 直接打开第 N 页，`#N` 也认；翻页用 `replaceState` 写回 `?slide=N`，不新增历史记录（连翻 8 页后 `history.length` 仍是 2）。不写 `#N`：页内锚点（目录、脚注）会和它抢 hash。
+- **焦点**：焦点在输入框、select、滑块或图里带 `tabindex` 的节点上时，方向键和空格不翻页；焦点在按钮上时空格按下按钮（如「重播」），方向键照常翻页。
+- **动画**：`reveal` 只管「滚入才画」，画布模式下隐藏页是 `display:none`，再显示时 CSS 入场动画会从头播。脚本因此自己记「进过哪页」：首次进入重画并播放，离开时加 `.seen`，`show-me.css` 让 `.seen` 页的入场动画直接取终态。
+- **适用范围**：以上只在用 CSS 入场类的图上验证过。靠 `keep` 登记定时器或 rAF 的图（K07、K14–K16 等）在隐藏页上会被 `reveal` 停在中间帧，打印和返回时的行为未验证。
+- **打印**：加载时同步对每张图调一次 `_replay()`，所以从没翻到的页也已画好；`show-me.css` 的打印规则再关掉入场动画。Chrome 的 `printToPDF` 确实会派发 `beforeprint`，但不等它里面的异步工作，不要把画图放进 `beforeprint`。
+- **窄屏**：≤ 640px 不进画布模式，按键交还浏览器，页面是连续长文。
+
+页面上要能看见「← → 翻页」：翻页胶囊里的 `.deck-hint` 就是它。
 
 ## 旋钮驱动实时预览
 

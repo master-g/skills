@@ -104,6 +104,11 @@
   --chart-5: var(--ink-22);
   --chart-hero: var(--hero);
   --chart-hero-text: var(--hero-text);
+  /* 主角色块上的字：亮暗两种主题都压在 --hero 上，固定深墨 5.2:1 */
+  --chart-hero-on: var(--ink-fixed);
+  /* 图内类目标签：对比度 4.5–5.7，不深于 ink-65。图卡外的底色上取 62%（亮 4.7、暗 5.4）；
+     图卡是纸色底，在 .fig 上改取 ink-60（亮 4.9、暗 5.5） */
+  --chart-label: color-mix(in oklab, var(--ink) 62%, var(--paper));
   --syn-comment: var(--ink-45);
   --syn-keyword: var(--ink);
   --syn-string: var(--ink-60);
@@ -1729,6 +1734,57 @@ figure > img {
 .fig svg text.name {
   font-family: var(--font-sans);
 }
+/* 图内单位说明行（charts.js 的 unit()）：8 号、字距 0.07em、拉丁字母大写 */
+.fig svg text.unit {
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+/* ── 图卡外壳（2026-12 收敛轮）────────────────────────────────────────────
+   隐形卡片：卡底 = 纸色、无底板，内距 28 / 28 / 20 / 28；主角仍用 --chart-hero。
+   标题、单位行、来源行用无衬线，三行依次变小变浅；中文标题不用负字距。
+   标题的中文落到系统黑体（Plex Sans 没有汉字）：加载 Noto Sans SC 每页要多 150–500 KB 字体分片。
+   --color-card 要在卡上重定义：图块里空心点、描边衬底画的是 var(--color-card)，只改 background 会留下灰圆片。 */
+:root {
+  --font-fig-title:
+    "IBM Plex Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+    ui-sans-serif, system-ui, sans-serif;
+}
+.fig {
+  --chart-label: var(--ink-60);
+}
+.fig-box {
+  --color-card: var(--color-background);
+  background: var(--color-background);
+  border-radius: 0;
+  padding: 28px 28px 20px 28px;
+}
+.fig-title {
+  font-family: var(--font-fig-title);
+  font-size: 1.03125rem; /* 16.5px */
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+:lang(zh) .fig-title {
+  letter-spacing: 0;
+}
+.fig-sub {
+  font-family: var(--font-sans);
+  font-size: 0.71875rem; /* 11.5px */
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--color-muted-foreground);
+}
+/* 来源行在三行里最小：10px、字距 0.08em，中文同样适用（覆盖前面 :lang(zh) .fig-src 的 12px） */
+.fig-src,
+:lang(zh) .fig-src {
+  font-family: var(--font-sans);
+  font-size: 0.625rem; /* 10px */
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-muted-foreground);
+}
 /* Mermaid 图（构建时由 scripts/mermaid.mjs 用 vendor 的 pele 编译成 SVG）。pele 的颜色、字体读 --pele-* 变量，
    这里接到页面的 token 上，切换主题不用重新编译。线宽 pele 不写属性，从根元素继承。
    源码（pre.mermaid）留在页面里供下次构建和 Markdown 导出，不显示。
@@ -1904,6 +1960,7 @@ svg.focused .net-node:not(.hot) {
 }
 svg.focused .net-link.hot {
   opacity: 0.95;
+  stroke-opacity: 1; /* 盖掉图块里的透明度抖动，聚焦态的高亮要一致 */
   stroke: var(--chart-hero);
 }
 svg.focused .thread:not(.hot) {
@@ -2555,24 +2612,446 @@ body[data-recipe] main > section:first-child > .lede {
   font-size: 0.75rem;
 }
 
+/* ── slide-deck：固定画布演示 ─────────────────────────────────────
+   每页 <section class="slide"> 按 1600×900 设计，--u = 画布高度的 1%（9px），字号与间距都写成 --u 的倍数。
+   骨架脚本之外的翻页脚本（interactions.md「幻灯片键盘导航」）给 body 加 .deck-on 后进入画布模式：
+   一次只显示 .is-current 一页，transform 按 --k = min(视口宽/1600, 视口高/900) 等比缩放，四周留桌面色。
+   没有脚本或视口 ≤ 640px 时退回普通长文；打印时一页纸一张幻灯片，纸张尺寸等于画布。
+   实验记录：2026-12 slide-deck 原型（滚动吸附 / 固定画布 / 固定画布 + 打印 三方比较）。 */
+body[data-recipe="slide-deck"] main > section.slide {
+  --u: 9px;
+}
+@media screen and (min-width: 641px) {
+  body.deck-on[data-recipe="slide-deck"] {
+    overflow: hidden;
+    background: var(--color-muted);
+  }
+  body.deck-on[data-recipe="slide-deck"] main {
+    position: fixed;
+    inset: 0;
+  }
+  body.deck-on[data-recipe="slide-deck"] main > section.slide {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 1600px;
+    height: 900px;
+    min-height: 0;
+    overflow: clip;
+    transform: translate(-50%, -50%) scale(var(--k, 1));
+    display: none;
+  }
+  body.deck-on[data-recipe="slide-deck"] main > section.slide.is-current {
+    display: flex;
+  }
+}
+[data-recipe="slide-deck"] .toc {
+  display: none !important;
+}
 [data-recipe="slide-deck"] .layout {
   max-width: none;
   padding: 0;
 }
 [data-recipe="slide-deck"] main {
-  padding-block: 0;
+  padding: 0;
 }
-[data-recipe="slide-deck"] .slide,
+/* chrome 退成右上角悬浮胶囊（同 share-card） */
+[data-recipe="slide-deck"] .page-chrome {
+  position: fixed;
+  inset: 0.75rem 0.75rem auto auto;
+  background: transparent;
+  backdrop-filter: none;
+  border: 0;
+  z-index: 30;
+}
+[data-recipe="slide-deck"] .chrome-inner {
+  max-width: none;
+  padding: 0;
+}
+[data-recipe="slide-deck"] .chrome-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+[data-recipe="slide-deck"] .chrome-actions {
+  gap: 0.125rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--color-background) 88%, transparent);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--shadow-raised);
+}
+[data-recipe="slide-deck"] .chrome-actions .btn,
+[data-recipe="slide-deck"] .chrome-actions .button-group > .btn {
+  border-color: transparent;
+  border-radius: 999px;
+  margin-inline-start: 0;
+  background: transparent;
+}
+[data-recipe="slide-deck"]
+  .chrome-actions
+  .theme-switch
+  button[aria-pressed="true"] {
+  background: var(--color-primary);
+  color: var(--color-primary-foreground);
+}
+
+/* 翻页控件 */
+.deck-nav {
+  position: fixed;
+  inset: auto 0.75rem 0.75rem auto;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.25rem 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--color-background) 88%, transparent);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--shadow-raised);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--color-muted-foreground);
+}
+.deck-nav .deck-pos {
+  min-width: 4.5em;
+  text-align: center;
+  color: var(--color-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 画布内的版式：所有尺寸写成 --u 的倍数 ── */
+body[data-recipe="slide-deck"] main > section.slide {
+  box-sizing: border-box;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  padding: calc(var(--u) * 7) calc(var(--u) * 10) calc(var(--u) * 4);
+  font-size: calc(var(--u) * 2.8);
+  line-height: 1.5;
+  background: var(--color-background);
+  color: var(--color-foreground);
+}
+body[data-recipe="slide-deck"] main > section.slide > * + * {
+  margin-block-start: calc(var(--u) * 2.4);
+}
+body[data-recipe="slide-deck"] main > section.slide p {
+  line-height: 1.5;
+}
+.slide .eyebrow {
+  font-size: calc(var(--u) * 2);
+}
+body[data-recipe="slide-deck"] main > section.slide > h2 {
+  font-size: calc(var(--u) * 6.6);
+  line-height: 1.18;
+  margin: 0;
+  max-width: 22em;
+}
+:lang(zh) body[data-recipe="slide-deck"] main > section.slide > h1 {
+  font-size: calc(var(--u) * 8.8);
+  line-height: 1.15;
+  max-width: 14em;
+  margin-inline-start: 0;
+}
+body[data-recipe="slide-deck"] main > section.slide > .lede {
+  font-size: calc(var(--u) * 3.2);
+  max-width: 34em;
+  color: var(--color-muted-foreground);
+}
+.slide .deck-meta {
+  font-family: var(--font-mono);
+  font-size: calc(var(--u) * 2.2);
+  color: var(--color-muted-foreground);
+}
+body[data-recipe="slide-deck"] main > section.slide > .slide-foot {
+  margin-block-start: auto;
+  padding-block-start: calc(var(--u) * 2);
+  display: flex;
+  justify-content: space-between;
+  gap: 2em;
+  font-family: var(--font-mono);
+  font-size: calc(var(--u) * 1.9);
+  letter-spacing: 0.04em;
+  color: var(--color-muted-foreground);
+}
+.slide .src {
+  font-size: calc(var(--u) * 1.9);
+}
+/* 封面：标题压在画布下半部 */
+.slide[data-layout="cover"] > .eyebrow {
+  margin-block-start: auto;
+}
+/* 目录 */
+.slide .agenda {
+  list-style: none;
+  padding: 0;
+  counter-reset: ag;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(var(--u) * 2.2);
+  font-size: calc(var(--u) * 3.4);
+}
+.slide .agenda li {
+  counter-increment: ag;
+  display: grid;
+  grid-template-columns: calc(var(--u) * 7) 1fr auto;
+  align-items: baseline;
+  border-block-end: 1px solid var(--color-border);
+  padding-block-end: calc(var(--u) * 1.6);
+}
+.slide .agenda li::before {
+  content: counter(ag, decimal-leading-zero);
+  font-family: var(--font-mono);
+  color: var(--color-muted-foreground);
+  font-size: 0.7em;
+}
+.slide .agenda small {
+  font-family: var(--font-mono);
+  font-size: calc(var(--u) * 2);
+  color: var(--color-muted-foreground);
+}
+/* 大数字 */
+.slide[data-layout="big"] > .stat-num {
+  font-size: calc(var(--u) * 24);
+  line-height: 1;
+  margin-block-start: auto;
+}
+.slide[data-layout="big"] > .stat-num small {
+  font-size: 0.32em;
+}
+/* 表格与来源列表 */
+.slide .table {
+  font-size: calc(var(--u) * 2.8);
+}
+.slide .table th {
+  font-size: calc(var(--u) * 2);
+}
+.slide .table :is(th, td) {
+  padding: calc(var(--u) * 1.4) calc(var(--u) * 1.6);
+}
+.slide .sources {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(var(--u) * 1.6);
+  padding-inline-start: 1.2em;
+}
+/* 图：外壳字号跟画布走，svg 在给定高度内等比放大 */
+.slide .fig {
+  margin: 0;
+  min-height: 0;
+}
+.slide .fig-box {
+  padding: calc(var(--u) * 2) calc(var(--u) * 2.6) calc(var(--u) * 1.6);
+}
+.slide .fig-box > * + * {
+  margin-top: calc(var(--u) * 0.9);
+}
+.slide .fig-title {
+  font-size: calc(var(--u) * 2.6);
+}
+.slide .fig-sub,
+.slide .fig-src {
+  font-size: calc(var(--u) * 1.9);
+}
+.slide .fig-id {
+  display: none;
+}
+.slide .fig svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: var(--chart-h);
+}
+.slide[data-layout="chart"] {
+  --chart-h: calc(var(--u) * 46);
+}
+.slide[data-layout="pair"] {
+  --chart-h: calc(var(--u) * 46);
+}
+.slide[data-layout="wide"] {
+  --chart-h: calc(var(--u) * 44);
+}
+.slide .charts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(var(--u) * 3);
+}
+
+/* ── 窄屏：退化为普通长文 ── */
+@media (max-width: 640px) {
+  body[data-recipe="slide-deck"] main > section.slide {
+    --u: 0.5rem;
+    min-height: 0;
+    height: auto;
+    padding: 2.5rem 1rem 1.5rem;
+    font-size: 1rem;
+    border-block-end: 1px solid var(--color-border);
+  }
+  body[data-recipe="slide-deck"] main > section.slide > * + * {
+    margin-block-start: 1rem;
+  }
+  body[data-recipe="slide-deck"] main > section.slide > h2 {
+    font-size: 1.5rem;
+  }
+  :lang(zh) body[data-recipe="slide-deck"] main > section.slide > h1 {
+    font-size: 2rem;
+  }
+  body[data-recipe="slide-deck"] main > section.slide > .lede {
+    font-size: 1.0625rem;
+  }
+  .slide .eyebrow,
+  .slide .deck-meta,
+  .slide .agenda small,
+  body[data-recipe="slide-deck"] main > section.slide > .slide-foot,
+  .slide .src,
+  .slide .fig-sub,
+  .slide .fig-src {
+    font-size: 0.75rem;
+  }
+  .slide .fig-title {
+    font-size: 1.05rem;
+  }
+  .slide .agenda,
+  .slide .table {
+    font-size: 1rem;
+  }
+  .slide .table th {
+    font-size: 0.75rem;
+  }
+  .slide .agenda li {
+    grid-template-columns: 2.5rem 1fr;
+  }
+  .slide .agenda small {
+    grid-column: 2;
+  }
+  .slide[data-layout="big"] > .stat-num {
+    font-size: 4.5rem;
+  }
+  .slide[data-layout="cover"] > .eyebrow {
+    margin-block-start: 0;
+  }
+  .slide .fig svg {
+    max-height: none;
+  }
+  .slide .charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .slide .table {
+    display: block;
+    overflow-x: auto;
+  }
+  .deck-nav {
+    display: none;
+  }
+}
+@media print {
+  .deck-nav {
+    display: none !important;
+  }
+}
+/* 章节页 */
+.slide .chapter-no {
+  margin-block-start: auto;
+  font-family: var(--font-serif);
+  font-size: calc(var(--u) * 18);
+  line-height: 1;
+  color: var(--color-muted-foreground);
+}
+/* 四指标总览：一行四格，格内大数按画布放大 */
+.slide .metric-band {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: calc(var(--u) * 2);
+}
+.slide .metric-band > * {
+  padding: calc(var(--u) * 3) calc(var(--u) * 2.6);
+}
+.slide .metric-band > * > * + * {
+  margin-block-start: calc(var(--u) * 1.2);
+}
+.slide .metric-band .stat-num {
+  font-size: calc(var(--u) * 7);
+  white-space: nowrap;
+}
+.slide .metric-band > * > p:not(.stat-num) {
+  font-size: calc(var(--u) * 2.2);
+}
+@media (max-width: 640px) {
+  .slide .chapter-no {
+    font-size: 3rem;
+    margin-block-start: 0;
+  }
+  .slide .metric-band {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+  .slide .metric-band > * {
+    padding: 1rem;
+  }
+  .slide .metric-band .stat-num {
+    font-size: 1.75rem;
+  }
+  .slide .metric-band > * > p:not(.stat-num) {
+    font-size: 0.8125rem;
+  }
+}
+/* 离开过的页再回来，图不重播：入场动画直接取终态（同 reduced-motion 的写法） */
+.slide.seen :is(.pop, .fade, .rise, .grow) {
+  animation: none;
+}
+.slide.seen .draw {
+  animation: none;
+  stroke-dasharray: none;
+  stroke-dashoffset: 0;
+}
+@media print {
+  /* 一张幻灯片一页纸，纸张尺寸等于设计画布，不缩放。@page 不认选择器，
+     不具名会把所有配方的纸都改成 16:9；用具名页只作用于幻灯片 */
+  @page slide {
+    size: 1600px 900px;
+    margin: 0;
+  }
+  body[data-recipe="slide-deck"] main {
+    padding: 0;
+  }
+  body[data-recipe="slide-deck"] main > section.slide {
+    --u: 9px;
+    display: flex;
+    position: static;
+    transform: none;
+    width: 1600px;
+    height: 900px;
+    min-height: 0;
+    overflow: clip;
+    page: slide;
+    break-after: page;
+    break-inside: avoid;
+  }
+  body[data-recipe="slide-deck"] main > section.slide:last-child {
+    break-after: auto;
+  }
+  /* 纸上只有终态：打印那一刻正在播的入场动画不能把柱子印成半截 */
+  .slide :is(.pop, .fade, .rise, .grow, .blink) {
+    animation: none !important;
+  }
+  .slide .draw {
+    animation: none !important;
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+  }
+}
+/* 画布模式下右下角的翻页胶囊已显示「当前 / 总数」，盖在页脚页码上；屏幕上收起页脚页码，打印和窄屏照常显示 */
+@media screen and (min-width: 641px) {
+  body.deck-on[data-recipe="slide-deck"] .slide-foot .slide-no {
+    visibility: hidden;
+  }
+}
 .recipe-matrix > [data-recipe="slide-deck"] .slide {
-  min-height: 100vh;
-  min-height: 100dvh;
+  aspect-ratio: 16 / 9;
   display: grid;
   place-content: center;
-  padding: clamp(2rem, 8vw, 8rem);
-  scroll-snap-align: start;
-}
-[data-recipe="slide-deck"] main {
-  scroll-snap-type: y proximity;
+  padding: 1rem;
 }
 
 /* ── share-card：定尺卡，截图转发用 ─────────────────────────────
@@ -2884,14 +3363,6 @@ body[data-recipe="share-card"] {
   [data-recipe="triage-board"] .board {
     grid-template-columns: repeat(4, minmax(82vw, 1fr));
   }
-  [data-recipe="slide-deck"] .slide {
-    min-height: auto;
-    padding: 4rem 1rem;
-    scroll-snap-align: none;
-  }
-  [data-recipe="slide-deck"] main {
-    scroll-snap-type: none;
-  }
 }
 
 @media print {
@@ -2916,10 +3387,6 @@ body[data-recipe="share-card"] {
   [data-recipe="concept-explainer"] .model-lab,
   [data-recipe="text-tuner"] .tuner-workspace {
     break-inside: avoid;
-  }
-  [data-recipe="slide-deck"] .slide {
-    min-height: auto;
-    break-after: page;
   }
   :is(
     .gotcha-rail,

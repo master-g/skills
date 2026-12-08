@@ -83,9 +83,23 @@ window.showMeChart = (function () {
       hero: 1.2,
       thread: 0.45,
       heroThread: 0.8,
+      // 2026-12 收敛轮（规格「图形规则」1）：基础型的档与刻度 1.0；编辑型发丝中位 0.6、最粗 0.8；
+      // 可见的线不细于 floor，只有不编码数据的纹理例外。已迁移的图块用这四个数，旧图块仍用上面的
+      rung: 1.0,
+      hair: 0.6,
+      hairMax: 0.8,
+      floor: 0.5,
     },
     dot: { tick: 0.9, mark: 2.1, head: 3.1 },
-    type: { tick: 9, label: 10, value: 10, track: 0.5 },
+    type: {
+      tick: 9,
+      label: 10,
+      value: 10,
+      track: 0.5,
+      num: 10,
+      cat: 9,
+      unit: 8,
+    },
     ink: {
       strong: "var(--ink)",
       data: "var(--ink-70)",
@@ -93,6 +107,8 @@ window.showMeChart = (function () {
       note: "var(--color-muted-foreground)",
       mass: "var(--ink-30)",
       guide: "var(--ink-30)",
+      // 类目标签：对比度 4.5–5.7，不深于 ink-65；卡面与纸面各取一档，见 show-me.css 的 --chart-label
+      label: "var(--chart-label)",
     },
     // 相对幅度：len 线段长度、size 点径、bend 曲线控制点；pos 是绝对位移（viewBox 单位）；accent 为改用 strong 墨的比例
     // cluster 给成簇的点（每点一个单位）：spread 是按点距算的位移比例，size 是点径倍数的上下限，
@@ -104,6 +120,8 @@ window.showMeChart = (function () {
       bend: 0.14,
       accent: 0.2,
       cluster: { spread: 0.28, size: [0.72, 1.32] },
+      // 透明度乘数的范围（规格「手工感抖动」）：只给明度不编码数据的图元
+      alpha: [0.75, 1],
     },
   };
   // 确定性抖动：返回 [-amp, amp] 内的值，同一 (i, k) 永远相同，刷新与截图可回归
@@ -128,6 +146,33 @@ window.showMeChart = (function () {
     class: "name",
     ...a,
   });
+  /* 2026-12 收敛轮的图内文字三档（规格「图内文字层级」），已迁移的图块用这三个，旧图块仍用 tick / value / label：
+     num 数值标注 10、600、墨色；cat 类目标签 9、400、--chart-label；unit 单位说明行 8、加字距、拉丁大写（CSS .unit）。 */
+  const num = (a, hero) => ({
+    "font-size": G.type.num,
+    "font-weight": 600,
+    fill: hero ? "var(--chart-hero-text)" : G.ink.strong,
+    ...a,
+  });
+  const cat = (a) => ({
+    "font-size": G.type.cat,
+    "font-weight": 400,
+    fill: G.ink.label,
+    class: "name",
+    ...a,
+  });
+  const unit = (a) => ({
+    "font-size": G.type.unit,
+    fill: G.ink.note,
+    class: "unit",
+    ...a,
+  });
+  // 透明度抖动：返回 [0.75, 1] 内的乘数，三位小数，同一 (i, k) 永远相同；写进 stroke-opacity / fill-opacity，
+  // 不写 opacity（入场动画 .fade 动的是 opacity）
+  const alpha = (i, k) => {
+    const [lo, hi] = G.jitter.alpha;
+    return +(lo + (hi - lo) * rnd(i + 3, k + 29)).toFixed(3);
+  };
   const motion = !matchMedia("(prefers-reduced-motion: reduce)").matches;
   const fmt = (v, d = 0) =>
     Number(v).toLocaleString("en-US", {
@@ -191,5 +236,9 @@ window.showMeChart = (function () {
     tick,
     value,
     label,
+    num,
+    cat,
+    unit,
+    alpha,
   };
 })();

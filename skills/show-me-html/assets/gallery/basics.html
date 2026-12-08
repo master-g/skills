@@ -109,7 +109,7 @@
           <p class="eyebrow">show-me-html · 图型参考实现</p>
           <h1>基础型 · Basics</h1>
           <p class="lede">
-            F1–F17：熟悉的图型剪影，可数的单位。数据只有几个类目或几十天时的首选。
+            J01–J17：熟悉的图型剪影，可数的单位。数据只有几个类目或几十天时的首选。
           </p>
           <p>
             远看认得出柱、线、环、瀑布，近看每一档、每一根、每一粒对应一个诚实单位。
@@ -122,14 +122,14 @@
         <section id="charts">
           <h2>17 张</h2>
           <div class="charts">
-            <figure class="fig" data-chart="F1">
+            <figure class="fig" data-chart="J01">
               <div class="fig-box">
                 <div class="fig-head">
                   <span class="fig-title" id="fig-loans-t"
                     >东湖分馆一家的借阅，超过西山、北岸、南桥三馆之和</span
                   >
                   <span class="fig-tools" data-md-skip
-                    ><span class="fig-id">F1 · Rung Bars</span
+                    ><span class="fig-id">J01 · 刻度柱图</span
                     ><button
                       type="button"
                       class="fig-replay btn"
@@ -140,12 +140,10 @@
                     </button></span
                   >
                 </div>
-                <p class="fig-sub">
-                  一档 = 100 册 · 每满 1,000 册那一档加长 · 虚线 = 三个小馆合计
-                </p>
+                <p class="fig-sub">虚线 = 三个小馆合计</p>
                 <svg
                   id="loans"
-                  viewBox="0 0 400 230"
+                  viewBox="0 0 400 320"
                   role="img"
                   aria-labelledby="loans-title loans-desc"
                 >
@@ -166,14 +164,14 @@
               </figcaption>
             </figure>
 
-            <figure class="fig" data-chart="F2">
+            <figure class="fig" data-chart="J02">
               <div class="fig-box">
                 <div class="fig-head">
                   <span class="fig-title" id="fig-hotline-t"
                     >9 月 14 日升级后来电翻倍，一周才回到常态</span
                   >
                   <span class="fig-tools" data-md-skip
-                    ><span class="fig-id">F2 · Hairline Line</span
+                    ><span class="fig-id">J02 · 折线图</span
                     ><button
                       type="button"
                       class="fig-replay btn"
@@ -185,8 +183,7 @@
                   >
                 </div>
                 <p class="fig-sub">
-                  一点 = 一天的来电量 · 空心 = 周末 · 虚线 = 升级前工作日均值 ·
-                  底部每天一根刻度
+                  点高 = 当天来电量 · 空心 = 周末 · 虚线 = 升级前工作日均值
                 </p>
                 <svg
                   id="hotline"
@@ -211,14 +208,14 @@
               </figcaption>
             </figure>
 
-            <figure class="fig" data-chart="F3">
+            <figure class="fig" data-chart="J03">
               <div class="fig-box">
                 <div class="fig-head">
                   <span class="fig-title" id="fig-wetland-t"
                     >台风闭园两天后，第一个周末客流只回来七成</span
                   >
                   <span class="fig-tools" data-md-skip
-                    ><span class="fig-id">F3 · Hairline Area</span
+                    ><span class="fig-id">J03 · 面积图</span
                     ><button
                       type="button"
                       class="fig-replay btn"
@@ -230,12 +227,11 @@
                   >
                 </div>
                 <p class="fig-sub">
-                  一根竖发丝 = 一天，高 = 入园人数（千人）· 实墨 = 周末 · 虚线 =
-                  闭园前周末均值
+                  发丝高 = 入园人数 · 实墨 = 周末 · 虚线 = 闭园前周末均值
                 </p>
                 <svg
                   id="wetland"
-                  viewBox="0 0 400 230"
+                  viewBox="0 0 400 320"
                   role="img"
                   aria-labelledby="wetland-title wetland-desc"
                 >
@@ -255,14 +251,14 @@
               </figcaption>
             </figure>
 
-            <figure class="fig" data-chart="F4">
+            <figure class="fig" data-chart="J04">
               <div class="fig-box">
                 <div class="fig-head">
                   <span class="fig-title" id="fig-sorting-t"
                     >小区分出的垃圾，一半以上是厨余</span
                   >
                   <span class="fig-tools" data-md-skip
-                    ><span class="fig-id">F4 · Tick Donut</span
+                    ><span class="fig-id">J04 · 环形图</span
                     ><button
                       type="button"
                       class="fig-replay btn"
@@ -274,12 +270,11 @@
                   >
                 </div>
                 <p class="fig-sub">
-                  一根刻度 = 1% 的重量 · 从正上方顺时针 ·
                   四类之间留缺口，内侧括弧圈出每一类 · 虚线刻度 = 有害垃圾
                 </p>
                 <svg
                   id="sorting"
-                  viewBox="0 0 400 250"
+                  viewBox="0 0 400 320"
                   role="img"
                   aria-labelledby="sorting-title sorting-desc"
                 >
@@ -298,14 +293,14 @@
               </figcaption>
             </figure>
 
-            <figure class="fig" data-chart="F5">
+            <figure class="fig" data-chart="J05">
               <div class="fig-box">
                 <div class="fig-head">
                   <span class="fig-title" id="fig-volunteer-t"
                     >陪伴独居老人的活动办了 38 场，是第二名的两倍</span
                   >
                   <span class="fig-tools" data-md-skip
-                    ><span class="fig-id">F5 · Tick Rows</span
+                    ><span class="fig-id">J05 · 刻度条形图</span
                     ><button
                       type="button"
                       class="fig-replay btn"
@@ -316,12 +311,10 @@
                     </button></span
                   >
                 </div>
-                <p class="fig-sub">
-                  一根刻度 = 一场活动 · 五根一组 · 本季度 7–9 月
-                </p>
+                <p class="fig-sub">行尾数字 = 场数 · 本季度 7–9 月</p>
                 <svg
                   id="volunteer"
-                  viewBox="0 0 400 252"
+                  viewBox="0 0 400 320"
                   role="img"
                   aria-labelledby="volunteer-title volunteer-desc"
                 >
@@ -342,14 +335,14 @@
               </figcaption>
             </figure>
 
-            <figure class="fig" data-chart="F6">
+            <figure class="fig" data-chart="J06">
               <div class="fig-box">
                 <div class="fig-head">
                   <span class="fig-title" id="fig-gp-t"
                     >五家社区医院里，只有城西的签约人数比去年少</span
                   >
                   <span class="fig-tools" data-md-skip
-                    ><span class="fig-id">F6 · Paired Rungs</span
+                    ><span class="fig-id">J06 · 分组柱图</span
                     ><button
                       type="button"
                       class="fig-replay btn"
@@ -361,12 +354,11 @@
                   >
                 </div>
                 <p class="fig-sub">
-                  一档 = 200 人 · 左窄梯 = 2025 年 · 右宽梯 = 2026 年 · 上方数字
-                  = 增减
+                  梯顶 = 2026 年人数 · 上方数字 = 比 2025 年增减
                 </p>
                 <svg
                   id="gp"
-                  viewBox="0 0 400 270"
+                  viewBox="0 0 400 320"
                   role="img"
                   aria-labelledby="gp-title gp-desc"
                 >
@@ -387,14 +379,14 @@
               </figcaption>
             </figure>
 
-            <figure class="fig" data-chart="F7">
+            <figure class="fig" data-chart="J07">
               <div class="fig-box">
                 <div class="fig-head">
                   <span class="fig-title" id="fig-drinks-t"
                     >四家店里，只有校园店卖得最多的是茶</span
                   >
                   <span class="fig-tools" data-md-skip
-                    ><span class="fig-id">F7 · Stacked Rungs</span
+                    ><span class="fig-id">J07 · 堆叠柱图</span
                     ><button
                       type="button"
                       class="fig-replay btn"
@@ -406,12 +398,12 @@
                   >
                 </div>
                 <p class="fig-sub">
-                  一档 = 100 杯 · 自下而上：咖啡（宽档、实墨）·
-                  茶（中档、中灰）· 果汁（窄档、浅灰）
+                  自下而上：咖啡（宽档、实墨）· 茶（中档、中灰）·
+                  果汁（窄档、浅灰）· 梯顶 = 当月合计
                 </p>
                 <svg
                   id="drinks"
-                  viewBox="0 0 400 262"
+                  viewBox="0 0 400 320"
                   role="img"
                   aria-labelledby="drinks-title drinks-desc"
                 >
@@ -431,14 +423,14 @@
               </figcaption>
             </figure>
 
-            <figure class="fig" data-chart="F8">
+            <figure class="fig" data-chart="J08">
               <div class="fig-box">
                 <div class="fig-head">
                   <span class="fig-title" id="fig-teashop-t"
                     >离地铁站越远单量越少，唯一的例外开在学校门口</span
                   >
                   <span class="fig-tools" data-md-skip
-                    ><span class="fig-id">F8 · Plumb Scatter</span
+                    ><span class="fig-id">J08 · 散点图</span
                     ><button
                       type="button"
                       class="fig-replay btn"
@@ -450,11 +442,11 @@
                   >
                 </div>
                 <p class="fig-sub">
-                  一点 = 一家店 · 铅垂线落到横轴读距离 · 虚线 = 其余 15 家的趋势
+                  铅垂线落到横轴读距离 · 虚线 = 其余 15 家的趋势
                 </p>
                 <svg
                   id="teashop"
-                  viewBox="0 0 400 270"
+                  viewBox="0 0 400 320"
                   role="img"
                   aria-labelledby="teashop-title teashop-desc"
                 >
@@ -475,14 +467,14 @@
               </figcaption>
             </figure>
 
-            <figure class="fig" data-chart="F9">
+            <figure class="fig" data-chart="J09">
               <div class="fig-box">
                 <div class="fig-head">
                   <span class="fig-title" id="fig-reservoir-t"
                     >水库一年少蓄 30 百万方，灌溉是最大的一笔支出</span
                   >
                   <span class="fig-tools" data-md-skip
-                    ><span class="fig-id">F9 · Rung Waterfall</span
+                    ><span class="fig-id">J09 · 瀑布图</span
                     ><button
                       type="button"
                       class="fig-replay btn"
@@ -494,12 +486,11 @@
                   >
                 </div>
                 <p class="fig-sub">
-                  单位：百万立方米 · 一档 = 2 百万方 · 实档 = 存量与流入 · 虚档
-                  = 流出
+                  实档 = 存量与流入 · 虚档 = 流出 · 中间各级悬在上一级的水位上
                 </p>
                 <svg
                   id="reservoir"
-                  viewBox="0 0 400 256"
+                  viewBox="0 0 400 320"
                   role="img"
                   aria-labelledby="reservoir-title reservoir-desc"
                 >
@@ -517,14 +508,14 @@
               </figcaption>
             </figure>
 
-            <figure class="fig" data-chart="F10">
+            <figure class="fig" data-chart="J10">
               <div class="fig-box">
                 <div class="fig-head">
                   <span class="fig-title" id="fig-gym-t"
                     >工作日的签到高峰在晚上 7 点，周末挪到了上午</span
                   >
                   <span class="fig-tools" data-md-skip
-                    ><span class="fig-id">F10 · Dot Heat</span
+                    ><span class="fig-id">J10 · 点阵热力图</span
                     ><button
                       type="button"
                       class="fig-replay btn"
@@ -541,7 +532,7 @@
                 </p>
                 <svg
                   id="gym"
-                  viewBox="0 0 400 250"
+                  viewBox="0 0 400 320"
                   role="img"
                   aria-labelledby="gym-title gym-desc"
                 >
@@ -560,14 +551,14 @@
               </figcaption>
             </figure>
 
-            <figure class="fig" data-chart="F11">
+            <figure class="fig" data-chart="J11">
               <div class="fig-box">
                 <div class="fig-head">
                   <span class="fig-title" id="fig-trees-t"
                     >全年植树完成 68%，比时间进度慢了 5 个点</span
                   >
                   <span class="fig-tools" data-md-skip
-                    ><span class="fig-id">F11 · Tick Gauge</span
+                    ><span class="fig-id">J11 · 进度表盘</span
                     ><button
                       type="button"
                       class="fig-replay btn"
@@ -579,12 +570,12 @@
                   >
                 </div>
                 <p class="fig-sub">
-                  一根刻度 = 全年目标的 1% · 实墨 = 已种 · 主角色 =
-                  按时间本该种完的缺口 · 外侧指针 = 时间进度
+                  实墨 = 已种 · 主角色 = 按时间本该种完的缺口 · 外侧指针 =
+                  时间进度
                 </p>
                 <svg
                   id="trees"
-                  viewBox="0 0 400 226"
+                  viewBox="0 0 400 320"
                   role="img"
                   aria-labelledby="trees-title trees-desc"
                 >
@@ -604,14 +595,14 @@
               </figcaption>
             </figure>
 
-            <figure class="fig" data-chart="F12">
+            <figure class="fig" data-chart="J12">
               <div class="fig-box">
                 <div class="fig-head">
                   <span class="fig-title" id="fig-counter-t"
                     >上线预约后，换领身份证的等候缩短最多</span
                   >
                   <span class="fig-tools" data-md-skip
-                    ><span class="fig-id">F12 · Dumbbell Queue</span
+                    ><span class="fig-id">J12 · 哑铃图</span
                     ><button
                       type="button"
                       class="fig-replay btn"
@@ -623,11 +614,11 @@
                   >
                 </div>
                 <p class="fig-sub">
-                  空心点 = 上线预约前 · 实心点 = 上线后 · 一粒珠 = 省下 1 分钟
+                  空心点 = 上线预约前 · 实心点 = 上线后 · 珠串 = 省下的分钟
                 </p>
                 <svg
                   id="counter"
-                  viewBox="0 0 400 236"
+                  viewBox="0 0 400 320"
                   role="img"
                   aria-labelledby="counter-title counter-desc"
                 >
@@ -649,14 +640,14 @@
               </figcaption>
             </figure>
 
-            <figure class="fig wide" data-chart="F13">
+            <figure class="fig wide" data-chart="J13">
               <div class="fig-box">
                 <div class="fig-head">
                   <span class="fig-title" id="fig-treemap-t"
-                    >Where the work went</span
+                    >房贷一项占全年开支三成，比孩子一年的花销还多</span
                   >
                   <span class="fig-tools" data-md-skip
-                    ><span class="fig-id">F13 · Nested Treemap</span
+                    ><span class="fig-id">J13 · 嵌套矩形树图</span
                     ><button
                       type="button"
                       class="fig-replay btn"
@@ -668,8 +659,8 @@
                   >
                 </div>
                 <p class="fig-sub">
-                  1,280 shipped hours · area = effort · parent bands preserve
-                  the product hierarchy
+                  面积 = 支出 · 一格 = 一个支出项 · 分组 = 四大类，组名后是占比
+                  · 主角（橙边）= 最大单项房贷
                 </p>
                 <svg
                   id="treemap"
@@ -677,24 +668,30 @@
                   role="img"
                   aria-labelledby="treemap-title treemap-desc"
                 >
-                  <title id="treemap-title">Where the work went</title>
+                  <title id="treemap-title">
+                    一个三口之家 2025 年的全年支出构成
+                  </title>
                   <desc id="treemap-desc">
-                    1,280 shipped hours · area = effort · parent bands preserve
-                    the product hierarchy
+                    全年支出 18.8 万元：居住 7.9 万（其中房贷 5.8 万），吃饭 4.5
+                    万，孩子 4.0 万，出行 2.4 万；房贷占 31%
                   </desc>
                 </svg>
-                <p class="fig-src">NESTED TREEMAP · WORK PORTFOLIO</p>
+                <p class="fig-src">演示数据 · 家庭记账本 · 2025 年</p>
               </div>
+              <figcaption>
+                除了房贷，钱主要花在买菜和学费上，两项合计 4.1
+                万；外卖加下馆子一共 2 万。
+              </figcaption>
             </figure>
 
-            <figure class="fig" data-chart="F14">
+            <figure class="fig" data-chart="J14">
               <div class="fig-box">
                 <div class="fig-head">
                   <span class="fig-title" id="fig-commute-t"
                     >七成通勤者 45 分钟内能到岗</span
                   >
                   <span class="fig-tools" data-md-skip
-                    ><span class="fig-id">F14 · Rung Histogram</span
+                    ><span class="fig-id">J14 · 直方图</span
                     ><button
                       type="button"
                       class="fig-replay btn"
@@ -705,13 +702,10 @@
                     </button></span
                   >
                 </div>
-                <p class="fig-sub">
-                  一档 = 1% 的通勤者 · 15 分钟一箱 · 虚线 = 45 分钟通勤圈 · 实墨
-                  = 圈内
-                </p>
+                <p class="fig-sub">虚线 = 45 分钟通勤圈 · 实墨 = 圈内</p>
                 <svg
                   id="commute"
-                  viewBox="0 0 400 272"
+                  viewBox="0 0 400 320"
                   role="img"
                   aria-labelledby="commute-title commute-desc"
                 >
@@ -732,14 +726,14 @@
               </figcaption>
             </figure>
 
-            <figure class="fig" data-chart="F15">
+            <figure class="fig" data-chart="J15">
               <div class="fig-box">
                 <div class="fig-head">
                   <span class="fig-title" id="fig-homework-t"
                     >初三每晚作业的中位数是初一的两倍</span
                   >
                   <span class="fig-tools" data-md-skip
-                    ><span class="fig-id">F15 · Tick Box</span
+                    ><span class="fig-id">J15 · 箱线图</span
                     ><button
                       type="button"
                       class="fig-replay btn"
@@ -752,11 +746,11 @@
                 </div>
                 <p class="fig-sub">
                   框 = 中间一半学生 · 粗竖线 = 中位数 · 须线 = 1.5 倍四分距以内
-                  · 空心点 = 异常值 · 下排短线 = 每位学生
+                  · 空心点 = 异常值
                 </p>
                 <svg
                   id="homework"
-                  viewBox="0 0 400 252"
+                  viewBox="0 0 400 320"
                   role="img"
                   aria-labelledby="homework-title homework-desc"
                 >
@@ -777,14 +771,14 @@
               </figcaption>
             </figure>
 
-            <figure class="fig wide" data-chart="F16">
+            <figure class="fig wide" data-chart="J16">
               <div class="fig-box">
                 <div class="fig-head">
                   <span class="fig-title" id="fig-trips-t"
                     >骑行在冬天不到一成，七八月涨到近三成</span
                   >
                   <span class="fig-tools" data-md-skip
-                    ><span class="fig-id">F16 · Stream Ribbon</span
+                    ><span class="fig-id">J16 · 河流图</span
                     ><button
                       type="button"
                       class="fig-replay btn"
@@ -801,7 +795,7 @@
                 </p>
                 <svg
                   id="trips"
-                  viewBox="0 0 800 320"
+                  viewBox="0 0 800 360"
                   role="img"
                   aria-labelledby="trips-title trips-desc"
                 >
@@ -820,14 +814,14 @@
               </figcaption>
             </figure>
 
-            <figure class="fig" data-chart="F17">
+            <figure class="fig" data-chart="J17">
               <div class="fig-box">
                 <div class="fig-head">
                   <span class="fig-title" id="fig-candles-t"
                     >连跌六天后，一根长下影线止住了跌势</span
                   >
                   <span class="fig-tools" data-md-skip
-                    ><span class="fig-id">F17 · Candlestick</span
+                    ><span class="fig-id">J17 · K 线图</span
                     ><button
                       type="button"
                       class="fig-replay btn"
@@ -839,12 +833,12 @@
                   >
                 </div>
                 <p class="fig-sub">
-                  一根 = 一个交易日 · 实体 = 开盘到收盘 · 空心 = 收涨 · 实心 =
-                  收跌 · 影线 = 当日最高到最低
+                  实体 = 开盘到收盘 · 空心 = 收涨 · 实心 = 收跌 · 影线 =
+                  当日最高到最低
                 </p>
                 <svg
                   id="candles"
-                  viewBox="0 0 400 260"
+                  viewBox="0 0 400 320"
                   role="img"
                   aria-labelledby="candles-title candles-desc"
                 >
@@ -904,13 +898,14 @@
         const halo =
           "paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round"; // 文字描边遮线
 
-        // ════ F1 · Rung Bars ════
+        // ════ J01 · 刻度柱图 ════
         (() => {
           // 梯档柱：一档 = 100 册，柱高 = 档数 × 档距，从零起不截断；每满 10 档那一档加长、用实墨，千册一数。
-          // 档的横向长度带确定性抖动（不编码数据），档数与档距不抖。按借出量从高到低排，
-          // 三个小馆正好相邻，一条虚线导轨把三馆合计抬到东湖柱旁，读者自己比高低。
+          // 每根柱顶都写了读数，所以不画纵轴、刻度和网格（2026-12 规格「去掉坐标轴，直接标注」），单位写在图底一行。
+          // 档宽 G.line.rung；普通档的横向长度与透明度带确定性抖动（不编码数据），千册档是读数家具，不抖明度；档数与档距不抖。
+          // 按借出量从高到低排，三个小馆正好相邻，一条虚线导轨把三馆合计抬到东湖柱旁，读者自己比高低。
           // 东湖本身最高，几何已凸显，不上主角色。6 根柱静态即可，整柱 hover 出读数。
-          const { G, jit, tick, value, label } = showMeChart;
+          const { G, jit, num, cat, unit, alpha } = showMeChart;
           const BRANCH = [
             ["东湖", 34],
             ["老城", 26],
@@ -925,43 +920,21 @@
               0
             );
           reveal($("loans"), (s) => {
-            const X0 = 56,
-              X1 = 380,
-              BASE = 206,
-              STEP = 5.2,
-              HALF = 14;
+            const X0 = 38,
+              X1 = 362,
+              BASE = 248,
+              STEP = 5.9,
+              HALF = 15;
             const slot = (X1 - X0) / BRANCH.length,
               cx = (i) => X0 + slot * (i + 0.5),
               y = (n) => BASE - n * STEP;
-            for (let n = 10; n <= 30; n += 10) {
-              el(s, "line", {
-                x1: X0 - 4,
-                x2: X1,
-                y1: y(n),
-                y2: y(n),
-                stroke: G.ink.guide,
-                "stroke-width": G.line.grid,
-                "stroke-dasharray": "1 3",
-              });
-              txt(
-                s,
-                tick({ x: X0 - 8, y: y(n) + 2.2, "text-anchor": "end" }),
-                fmt(n * 100)
-              );
-            }
-            txt(s, tick({ x: X0 - 8, y: BASE + 2.2, "text-anchor": "end" }), 0);
-            txt(
-              s,
-              tick({ x: X0 - 8, y: y(34) - 6, "text-anchor": "end" }),
-              "册"
-            );
             el(s, "line", {
-              x1: X0 - 4,
+              x1: X0,
               x2: X1,
-              y1: BASE,
-              y2: BASE,
+              y1: BASE + 3,
+              y2: BASE + 3,
               stroke: G.ink.quiet,
-              "stroke-width": G.line.base,
+              "stroke-width": G.line.hair,
             });
             BRANCH.forEach(([name, n], i) => {
               const x = cx(i),
@@ -974,12 +947,13 @@
                   w =
                     HALF * (full ? 1.22 : 1 + jit(i * 60 + k, 5, G.jitter.len));
                 el(g, "line", {
-                  x1: x - w,
-                  x2: x + w,
+                  x1: (x - w).toFixed(2),
+                  x2: (x + w).toFixed(2),
                   y1: y(k),
                   y2: y(k),
                   stroke: full ? G.ink.strong : G.ink.data,
-                  "stroke-width": full ? G.line.base : G.line.data,
+                  "stroke-width": G.line.rung,
+                  "stroke-opacity": full ? null : alpha(i * 60 + k, 5),
                 });
               }
               const hit = el(s, "rect", {
@@ -994,12 +968,12 @@
               tip(hit, `${name}分馆 · 9 月借出 ${fmt(n * 100)} 册`);
               txt(
                 s,
-                value({ x, y: y(n) - 7, "text-anchor": "middle" }),
+                num({ x, y: y(n) - 7, "text-anchor": "middle" }),
                 fmt(n * 100)
               );
-              txt(s, label({ x, y: BASE + 15, "text-anchor": "middle" }), name);
+              txt(s, cat({ x, y: BASE + 17, "text-anchor": "middle" }), name);
             });
-            // 三馆合计导轨：从老城右侧拉到南桥右缘，东湖顶端高出它两档
+            // 三馆合计导轨：从老城右侧拉到南桥右缘，东湖顶端高出它两档。它编码数据，保留
             const gx0 = cx(0) + HALF + 6,
               gx1 = cx(4) + HALF;
             el(s, "line", {
@@ -1008,31 +982,43 @@
               y1: y(trio),
               y2: y(trio),
               stroke: G.ink.quiet,
-              "stroke-width": G.line.base,
+              "stroke-width": G.line.hair,
               "stroke-dasharray": "4 3",
               class: "fade",
               style: dl(0.7),
             });
-            txt(
+            const t = txt(
               s,
-              tick({
+              cat({
                 x: gx1,
-                y: y(trio) - 4,
+                y: y(trio) - 5,
                 "text-anchor": "end",
-                class: "fade",
+                class: "name fade",
                 style: dl(0.7),
               }),
-              `${TRIO.join(" + ")} = ${fmt(trio * 100)}`
+              `${TRIO.join(" + ")} = `
+            );
+            el(t, "tspan", {
+              "font-weight": 600,
+              fill: G.ink.strong,
+              style: "font-family:var(--font-mono)",
+            }).textContent = fmt(trio * 100);
+            txt(
+              s,
+              unit({ x: X0, y: BASE + 40 }),
+              "一档 = 100 册 · 每满 1,000 册一档加长"
             );
           });
         })();
 
-        // ════ F2 · Hairline Line ════
+        // ════ J02 · 折线图 ════
         (() => {
           // 发丝折线：一点 = 一天的读数，横轴逐日等距，纵轴从零起、线性。实心点 = 工作日，空心点 = 周末。
           // 家具：底部日历刻度每天一根（周末短一截），每 100 通一道虚线网格，一条升级前工作日均值的虚线导轨。
           // 只标峰值一个数；峰值本身最高，几何已凸显，不上主角色。30 个点、两端有标注，静态即可，点上 hover 出读数。
-          const { G, jit, tick, value } = showMeChart;
+          // 2026-12 规格：30 个点只标了峰值一个数，「每个值都已直接标注」的前提不成立，所以纵轴刻度与网格保留，
+          // 刻度字降到单位行一档。折线与点 G.line.rung；底部日历刻度的长度与透明度带确定性抖动，不编码数据。
+          const { G, jit, num, cat, unit, alpha } = showMeChart;
           const DAYS = 30,
             UPGRADE = 14; // 9 月 14 日（周一）系统升级
           // 9 月 1 日是周二：d % 7 为 5、6 的是周六、周日
@@ -1051,10 +1037,10 @@
             ),
             peak = calls.reduce((a, c) => (c.v > a.v ? c : a));
           reveal($("hotline"), (s) => {
-            const X0 = 46,
-              X1 = 350,
-              Y0 = 252,
-              TOP = 64,
+            const X0 = 60,
+              X1 = 332,
+              Y0 = 242,
+              TOP = 58,
               top = Math.ceil(peak.v / 100) * 100;
             const x = (d) => X0 + ((d - 1) * (X1 - X0)) / (DAYS - 1),
               y = (v) => Y0 - (v / top) * (Y0 - TOP);
@@ -1065,19 +1051,19 @@
                 y1: y(v),
                 y2: y(v),
                 stroke: G.ink.guide,
-                "stroke-width": G.line.grid,
+                "stroke-width": G.line.floor,
                 "stroke-dasharray": "1 3",
               });
               txt(
                 s,
-                tick({ x: X0 - 10, y: y(v) + 2.2, "text-anchor": "end" }),
+                unit({ x: X0 - 10, y: y(v) + 2.2, "text-anchor": "end" }),
                 v
               );
             }
-            txt(s, tick({ x: X0 - 10, y: Y0 + 2.2, "text-anchor": "end" }), 0);
+            txt(s, unit({ x: X0 - 10, y: Y0 + 2.2, "text-anchor": "end" }), 0);
             txt(
               s,
-              tick({ x: X0 - 10, y: TOP - 14, "text-anchor": "end" }),
+              unit({ x: X0 - 10, y: TOP - 14, "text-anchor": "end" }),
               "通/天"
             );
             el(s, "line", {
@@ -1086,7 +1072,7 @@
               y1: Y0,
               y2: Y0,
               stroke: G.ink.quiet,
-              "stroke-width": G.line.base,
+              "stroke-width": G.line.hair,
             });
             // 日历地板：没来电的日子也有一根，日历不会缺格
             calls.forEach((c) =>
@@ -1097,7 +1083,8 @@
                 y2:
                   Y0 + 3 + (c.off ? 3.5 : 7) * (1 + jit(c.d, 3, G.jitter.len)),
                 stroke: G.ink.data,
-                "stroke-width": G.line.data,
+                "stroke-width": G.line.rung,
+                "stroke-opacity": alpha(c.d, 3),
               })
             );
             [
@@ -1105,7 +1092,7 @@
               [UPGRADE, "9/14 升级"],
               [DAYS, "9/30"],
             ].forEach(([d, t]) =>
-              txt(s, tick({ x: x(d), y: Y0 + 22, "text-anchor": "middle" }), t)
+              txt(s, cat({ x: x(d), y: Y0 + 23, "text-anchor": "middle" }), t)
             );
             // 升级日竖导轨：从地板到峰值下方
             el(s, "line", {
@@ -1114,7 +1101,7 @@
               y1: Y0,
               y2: y(peak.v) + 6,
               stroke: G.ink.guide,
-              "stroke-width": G.line.grid,
+              "stroke-width": G.line.floor,
               "stroke-dasharray": "1 3",
             });
             // 升级前工作日均值导轨：伸出数据区，读数写在右侧留白，不压数据点
@@ -1124,13 +1111,13 @@
               y1: y(norm),
               y2: y(norm),
               stroke: G.ink.quiet,
-              "stroke-width": G.line.base,
+              "stroke-width": G.line.hair,
               "stroke-dasharray": "4 3",
             });
-            txt(s, tick({ x: X1 + 16, y: y(norm) - 4 }), "日均");
+            txt(s, cat({ x: X1 + 16, y: y(norm) - 4 }), "日均");
             txt(
               s,
-              value({ x: X1 + 16, y: y(norm) - 4 + G.type.label * 1.25 }),
+              num({ x: X1 + 16, y: y(norm) - 4 + G.type.num * 1.25 }),
               norm
             );
             el(s, "path", {
@@ -1141,7 +1128,7 @@
                   .join("L"),
               fill: "none",
               stroke: G.ink.strong,
-              "stroke-width": G.line.data,
+              "stroke-width": G.line.rung,
               "stroke-linejoin": "round",
               pathLength: 1,
               class: "draw",
@@ -1154,7 +1141,7 @@
                   r: isPeak ? G.dot.head : G.dot.mark,
                   fill: c.off ? "var(--color-card)" : G.ink.strong,
                   stroke: G.ink.strong,
-                  "stroke-width": G.line.data,
+                  "stroke-width": G.line.rung,
                   class: "pop",
                   style: dl(0.35 + i * 0.022),
                 });
@@ -1162,23 +1149,30 @@
             });
             txt(
               s,
-              value({
+              num({
                 x: x(peak.d),
                 y: y(peak.v) - 8,
                 "text-anchor": "middle",
               }),
               peak.v
             );
+            txt(
+              s,
+              unit({ x: X0 - 26, y: Y0 + 42 }),
+              "一点 = 一天 · 底部一根刻度 = 一天"
+            );
           });
         })();
 
-        // ════ F3 · Hairline Area ════
+        // ════ J03 · 面积图 ════
         (() => {
           // 发丝面积：一根竖发丝 = 一天，从地面画到当天入园人数，面积由 48 根发丝排出来，不是填色。
           // 横轴逐日等距，纵轴从零起、线性；顶沿一条实墨折线把发丝头连起来，周末的发丝用实墨、平日用淡墨。
           // 闭园两天读数为 0，只留地面刻度，缺口本身就是事件。一条虚线导轨 = 闭园前周末均值，
           // 重开后第一个周末的两天标数，和导轨一比就是「只回来七成」。48 根发丝静态即可，发丝 hover 出读数。
-          const { G, jit, tick, value, label } = showMeChart;
+          // 2026-12 规格例外：48 天只标了两天和一条均值，「每个值都已直接标注」不成立，纵轴刻度与网格保留，刻度字降到单位行一档。
+          // 发丝的明度编码周末 / 平日、高度编码人数，所以发丝既不抖透明度也不抖长度；底部日历刻度不编码数据，长度与透明度都抖。
+          const { G, jit, num, cat, unit, alpha } = showMeChart;
           const N = 48,
             SHUT = [19, 20]; // 7 月 29、30 日台风闭园
           const days = Array.from({ length: N }, (_, i) => {
@@ -1201,10 +1195,10 @@
             norm = before.reduce((a, c) => a + c.v, 0) / before.length,
             back = days.filter((c) => c.i > SHUT[1] && c.off).slice(0, 2);
           reveal($("wetland"), (s) => {
-            const X0 = 42,
-              X1 = 324, // 右侧留出 9 号字的「周末均 11.3」
-              Y0 = 200,
-              TOP = 30,
+            const X0 = 52,
+              X1 = 326, // 右侧留出均值导轨的两行读数
+              Y0 = 242,
+              TOP = 58,
               MAX = 12;
             const x = (i) => X0 + (i * (X1 - X0)) / (N - 1),
               y = (v) => Y0 - (v / MAX) * (Y0 - TOP);
@@ -1215,30 +1209,33 @@
                 y1: y(v),
                 y2: y(v),
                 stroke: G.ink.guide,
-                "stroke-width": G.line.grid,
+                "stroke-width": G.line.floor,
                 "stroke-dasharray": "1 3",
               });
               txt(
                 s,
-                tick({ x: X0 - 10, y: y(v) + 2.2, "text-anchor": "end" }),
+                unit({ x: X0 - 10, y: y(v) + 2.2, "text-anchor": "end" }),
                 v
               );
             }
-            txt(s, tick({ x: X0 - 10, y: Y0 + 2.2, "text-anchor": "end" }), 0);
+            txt(s, unit({ x: X0 - 10, y: Y0 + 2.2, "text-anchor": "end" }), 0);
             txt(
               s,
-              tick({ x: X0 - 10, y: TOP - 14, "text-anchor": "end" }),
+              unit({ x: X0 - 10, y: TOP - 14, "text-anchor": "end" }),
               "千人"
             );
             days.forEach((c) => {
-              // 地面刻度：每天一根，月初加长
+              // 地面刻度：每天一根，月初加长；月初那根是读数家具，不抖
+              const first = c.d === 1;
               el(s, "line", {
                 x1: x(c.i),
                 x2: x(c.i),
-                y1: Y0 + 2,
-                y2: Y0 + 2 + (c.d === 1 ? 8 : 3.5),
-                stroke: G.ink.quiet,
-                "stroke-width": G.line.grid,
+                y1: Y0 + 3,
+                y2:
+                  Y0 + 3 + (first ? 9 : 4.5 * (1 + jit(c.i, 3, G.jitter.len))),
+                stroke: first ? G.ink.strong : G.ink.data,
+                "stroke-width": G.line.rung,
+                "stroke-opacity": first ? null : alpha(c.i, 3),
               });
               const hit = el(s, "rect", {
                 x: x(c.i) - 3,
@@ -1260,7 +1257,7 @@
                 y1: Y0,
                 y2: y(c.v),
                 stroke: c.off ? G.ink.strong : G.ink.data,
-                "stroke-width": G.line.data,
+                "stroke-width": G.line.rung,
                 class: "rise",
                 style: `transform-origin:0 ${Y0}px;${dl(c.i * 0.014)}`,
               });
@@ -1271,7 +1268,7 @@
               y1: Y0,
               y2: Y0,
               stroke: G.ink.quiet,
-              "stroke-width": G.line.base,
+              "stroke-width": G.line.hair,
             });
             // 顶沿：闭园处断开，不把 0 连成一道深谷
             const seg = (a) =>
@@ -1284,7 +1281,7 @@
                 d: seg(a),
                 fill: "none",
                 stroke: G.ink.strong,
-                "stroke-width": G.line.base,
+                "stroke-width": G.line.hair,
                 "stroke-linejoin": "round",
                 pathLength: 1,
                 class: "draw",
@@ -1298,47 +1295,47 @@
             ].forEach(([i, t]) =>
               txt(
                 s,
-                tick({
+                cat({
                   x: x(i),
-                  y: Y0 + 20,
+                  y: Y0 + 25,
                   "text-anchor": i ? (i === N - 1 ? "end" : "middle") : "start",
                 }),
                 t
               )
             );
             const gap = (x(SHUT[0]) + x(SHUT[1])) / 2;
-            // 空档只有约 18 个单位宽，两字一行会压到两侧发丝：竖排单列，末字落在地面线上方 8 个单位
+            // 空档只有约 17 个单位宽，两字一行会压到两侧发丝：竖排单列，末字落在地面线上方 8 个单位
             [..."台风闭园"].forEach((ch, k) =>
               txt(
                 s,
-                label({
+                cat({
                   x: gap,
-                  y: Y0 - 8 - (3 - k) * G.type.label * 1.25,
+                  y: Y0 - 8 - (3 - k) * G.type.cat * 1.3,
                   "text-anchor": "middle",
                 }),
                 ch
               )
             );
-            // 闭园前周末均值导轨
+            // 闭园前周末均值导轨：编码数据，保留；读数写在右侧留白
             el(s, "line", {
               x1: X0,
-              x2: X1,
+              x2: X1 + 4,
               y1: y(norm),
               y2: y(norm),
               stroke: G.ink.quiet,
-              "stroke-width": G.line.base,
+              "stroke-width": G.line.hair,
               "stroke-dasharray": "4 3",
             });
-            txt(s, tick({ x: X1 + 8, y: y(norm) - 4 }), "闭园前");
+            txt(s, cat({ x: X1 + 8, y: y(norm) - 4 }), "闭园前周末均");
             txt(
               s,
-              tick({ x: X1 + 8, y: y(norm) - 4 + G.type.tick * 1.25 }),
-              `周末均 ${norm.toFixed(1)}`
+              num({ x: X1 + 8, y: y(norm) - 4 + G.type.num * 1.3 }),
+              norm.toFixed(1)
             );
             back.forEach((c, k) =>
               txt(
                 s,
-                value({
+                num({
                   x: x(c.i) + (k ? 5 : -5),
                   y: y(c.v) - 6,
                   "text-anchor": k ? "start" : "end",
@@ -1346,30 +1343,37 @@
                 c.v
               )
             );
+            txt(
+              s,
+              unit({ x: X0 - 26, y: Y0 + 46 }),
+              "一根 = 一天 · 底部一根刻度 = 一天，月初加长"
+            );
           });
         })();
 
-        // ════ F4 · Tick Donut ════
+        // ════ J04 · 环形图 ════
         (() => {
           // 刻度环：100 根径向刻度 = 100%，一根 = 1% 的重量，从正上方顺时针排；刻度长度处处相同，不编码大小。
           // 类目按占比从大到小接续，四类之间各留一道角缺口；每类内侧一道带端钩的括弧圈出它的范围，
           // 线宽与墨色四级拉开（厨余粗实墨、其他中墨、可回收细淡墨、有害虚线），缺口、括弧、线宽三重区分。
           // 每满 10% 在环外点一粒小点，好数。类目名与百分比写在各段中角的环外，环心写标题所指的厨余占比。
           // 厨余占一半多，几何已凸显，不上主角色。100 根刻度静态即可，每段 hover 出重量与占比。
-          const { G, jit, tick, value, label } = showMeChart;
+          // 2026-12 规格：四类占比都直接写在环外，本来就没有轴。刻度的明度与线宽编码类别，只抖内端长度，不抖透明度。
+          // 环心大字是这张图的读数焦点，字号显式写成 22（三档里没有环心大字这一档），其余文字走 num / cat / unit。
+          const { G, jit, num, cat, unit } = showMeChart;
           const KG = 1860; // 9 月全小区分出的生活垃圾，千克
           // [名称, 占比, 墨色, 线宽, 虚线]
           const PART = [
-            ["厨余垃圾", 52, G.ink.strong, G.line.hero, null],
-            ["其他垃圾", 29, G.ink.data, G.line.data, null],
-            ["可回收物", 17, G.ink.quiet, G.line.grid, null],
-            ["有害垃圾", 2, G.ink.strong, G.line.data, "2 1.4"],
+            ["厨余垃圾", 52, G.ink.strong, G.line.rung, null],
+            ["其他垃圾", 29, G.ink.data, G.line.hairMax, null],
+            ["可回收物", 17, G.ink.quiet, G.line.floor, null],
+            ["有害垃圾", 2, G.ink.strong, G.line.hairMax, "2 1.4"],
           ];
           const GAP = 4, // 类目之间的角缺口，度
             STEP = (360 - GAP * PART.length) / 100;
           reveal($("sorting"), (s) => {
-            const CX = 196,
-              CY = 124,
+            const CX = 200,
+              CY = 158,
               R0 = 70,
               R1 = 94,
               RB = 63; // 括弧半径
@@ -1381,7 +1385,12 @@
                 a1 = ang(k0 + pct, p);
               for (let k = k0; k < k0 + pct; k++) {
                 const a = ang(k + 0.5, p),
-                  [xa, ya] = pol(CX, CY, R0 + jit(k, 13, 2), a),
+                  [xa, ya] = pol(
+                    CX,
+                    CY,
+                    R0 + (R1 - R0) * jit(k, 13, G.jitter.len),
+                    a
+                  ),
                   [xb, yb] = pol(CX, CY, R1, a);
                 el(s, "line", {
                   x1: xa,
@@ -1416,7 +1425,7 @@
                 d: `M${sx2} ${sy2}L${sx} ${sy}A${RB} ${RB} 0 ${b1 - b0 > 180 ? 1 : 0} 1 ${ex} ${ey}L${ex2} ${ey2}`,
                 fill: "none",
                 stroke: ink,
-                "stroke-width": G.line.base,
+                "stroke-width": G.line.hair,
                 class: "fade",
                 style: dl(0.6),
               });
@@ -1437,16 +1446,16 @@
                 d: `M${lx0} ${ly0}L${lx1} ${ly1}H${hx}`,
                 fill: "none",
                 stroke: G.ink.quiet,
-                "stroke-width": G.line.grid,
+                "stroke-width": G.line.floor,
               });
               const anchor = right ? "start" : "end",
                 tx = hx + (right ? 3 : -3);
-              txt(s, label({ x: tx, y: ly1 - 3, "text-anchor": anchor }), name);
+              txt(s, cat({ x: tx, y: ly1 - 3, "text-anchor": anchor }), name);
               txt(
                 s,
-                value({
+                num({
                   x: tx,
-                  y: ly1 - 3 + G.type.label * 1.25,
+                  y: ly1 - 3 + G.type.num * 1.3,
                   "text-anchor": anchor,
                 }),
                 `${pct}%`
@@ -1455,7 +1464,7 @@
             });
             txt(
               s,
-              value({
+              num({
                 x: CX,
                 y: CY + 6,
                 "text-anchor": "middle",
@@ -1465,19 +1474,25 @@
             );
             txt(
               s,
-              tick({ x: CX, y: CY + 20, "text-anchor": "middle" }),
+              cat({ x: CX, y: CY + 21, "text-anchor": "middle" }),
               "是厨余"
+            );
+            txt(
+              s,
+              unit({ x: CX, y: 300, "text-anchor": "middle" }),
+              "一根 = 1% 的重量 · 每满 10% 一粒点 · 从正上方顺时针"
             );
           });
         })();
 
-        // ════ F5 · Tick Rows ════
+        // ════ J05 · 刻度条形图 ════
         (() => {
           // 刻度行：一行 = 一类志愿活动，一根竖刻度 = 办过的一场，从左往右排队，行长 = 场数 × 固定间距。
           // 每 5 场之后空半格，五根一组好数；类目名是长中文，单独占一行写在刻度上方，行尾写场数。
-          // 刻度的高度带确定性抖动（不编码数据），场数与间距不抖。按场数从多到少排。
+          // 刻度宽 G.line.rung；高度与透明度带确定性抖动（不编码数据），场数与间距不抖。按场数从多到少排。
+          // 行尾都写了场数，不需要轴；单位写在图底一行。
           // 第一行本身最长，几何已凸显，不上主角色。6 行静态即可，整行 hover 出读数。
-          const { G, jit, tick, value, label } = showMeChart;
+          const { G, jit, num, cat, unit, alpha } = showMeChart;
           const KIND = [
             ["独居老人陪伴与送餐", 38],
             ["社区垃圾分类督导", 19],
@@ -1487,25 +1502,26 @@
             ["义诊与健康讲座", 7],
           ];
           reveal($("volunteer"), (s) => {
-            const X0 = 28,
+            const X0 = 40,
               GAP = 7.6,
-              TOP = 20,
-              ROW = 40,
-              TALL = 12;
+              TOP = 34,
+              ROW = 41,
+              TALL = 12.5;
             // 第 k 场（从 0 起）的横坐标：每满 5 场多空半格
             const x = (k) => X0 + k * GAP + Math.floor(k / 5) * GAP * 0.5;
             KIND.forEach(([name, n], r) => {
-              const base = TOP + r * ROW + 24;
-              txt(s, label({ x: X0, y: base - TALL - 5 }), name);
+              const base = TOP + r * ROW + 27;
+              txt(s, cat({ x: X0, y: base - TALL - 6 }), name);
               for (let k = 0; k < n; k++) {
                 const h = TALL * (1 + jit(r * 50 + k, 17, G.jitter.len));
                 el(s, "line", {
                   x1: x(k),
                   x2: x(k),
                   y1: base,
-                  y2: base - h,
+                  y2: (base - h).toFixed(2),
                   stroke: G.ink.strong,
-                  "stroke-width": G.line.data,
+                  "stroke-width": G.line.rung,
+                  "stroke-opacity": alpha(r * 50 + k, 17),
                   class: "fade",
                   style: dl(0.08 + r * 0.06 + k * 0.012),
                 });
@@ -1513,16 +1529,16 @@
               el(s, "line", {
                 x1: X0 - 4,
                 x2: x(n - 1) + 4,
-                y1: base + 2,
-                y2: base + 2,
+                y1: base + 2.5,
+                y2: base + 2.5,
                 stroke: G.ink.quiet,
-                "stroke-width": G.line.grid,
+                "stroke-width": G.line.hair,
               });
-              txt(s, value({ x: x(n - 1) + 9, y: base - 1 }), n);
+              txt(s, num({ x: x(n - 1) + 9, y: base - 1 }), n);
               const hit = el(s, "rect", {
                 x: X0 - 4,
-                y: base - TALL - 16,
-                width: 360,
+                y: base - TALL - 17,
+                width: 330,
                 height: ROW - 4,
                 fill: "none",
                 "pointer-events": "all",
@@ -1530,16 +1546,23 @@
               });
               tip(hit, `${name} · 本季度 ${n} 场`);
             });
+            txt(
+              s,
+              unit({ x: X0, y: TOP + 5 * ROW + 27 + 23 }),
+              "一根 = 一场活动 · 五根一组"
+            );
           });
         })();
 
-        // ════ F6 · Paired Rungs ════
+        // ════ J06 · 分组柱图 ════
         (() => {
           // 并肩梯：每家社区医院两架梯并排，左窄梯 = 2025 年、淡墨，右宽梯 = 2026 年、实墨；一档 = 200 人签约。
           // 梯高 = 档数 × 档距，从零起不截断，两年同一把尺；梯顶写今年人数，上方写今年减去年的档差折成人数。
           // 档宽带确定性抖动（不编码数据），档数不抖。标题所指的城西是五家里唯一下降的，
           // 它的今年一架在几何上并不显眼，整架与差值上主角色。10 架梯静态即可，每组 hover 出两年读数。
-          const { G, jit, tick, value, label } = showMeChart;
+          // 2026-12 规格：每架今年梯顶写了人数、上方写了增减，去年 = 今年 − 增减，值都已直接标注，不画纵轴、刻度和网格。
+          // 两架梯的明度编码年份，只抖档宽，不抖透明度。图例保留在右上角，年份只在那里写一次。
+          const { G, jit, num, cat, unit } = showMeChart;
           const UNIT = 200;
           // [社区医院, 2025 档数, 2026 档数]
           const SITE = [
@@ -1550,39 +1573,22 @@
             ["滨江", 12, 17],
           ];
           reveal($("gp"), (s) => {
-            const X0 = 60,
-              X1 = 384,
-              BASE = 236,
-              STEP = 5.4;
+            const X0 = 36,
+              X1 = 364,
+              BASE = 256,
+              STEP = 5.6;
             const slot = (X1 - X0) / SITE.length,
-              y = (n) => BASE - n * STEP;
-            [10, 20, 30].forEach((n) => {
-              el(s, "line", {
-                x1: X0 - 4,
-                x2: X1,
-                y1: y(n),
-                y2: y(n),
-                stroke: G.ink.guide,
-                "stroke-width": G.line.grid,
-                "stroke-dasharray": "1 3",
-              });
-              txt(
-                s,
-                tick({ x: X0 - 8, y: y(n) + 2.2, "text-anchor": "end" }),
-                fmt(n * UNIT)
-              );
-            });
-            txt(s, tick({ x: X0 - 8, y: BASE + 2.2, "text-anchor": "end" }), 0);
-            txt(s, tick({ x: X0 - 8, y: y(34), "text-anchor": "end" }), "人");
+              y = (n) => BASE - n * STEP,
+              LINE = G.type.num * 1.35; // 两行数字的行距，探针不报重叠
             el(s, "line", {
-              x1: X0 - 4,
+              x1: X0,
               x2: X1,
-              y1: BASE,
-              y2: BASE,
+              y1: BASE + 3,
+              y2: BASE + 3,
               stroke: G.ink.quiet,
-              "stroke-width": G.line.base,
+              "stroke-width": G.line.hair,
             });
-            const ladder = (cx, half, n, ink, w, seed, delay) => {
+            const ladder = (cx, half, n, ink, seed, delay) => {
               const g = el(s, "g", {
                 class: "rise",
                 style: `transform-origin:${cx}px ${BASE}px;${dl(delay)}`,
@@ -1595,7 +1601,7 @@
                   y1: y(k),
                   y2: y(k),
                   stroke: ink,
-                  "stroke-width": w,
+                  "stroke-width": G.line.rung,
                 });
               }
             };
@@ -1603,35 +1609,26 @@
               const cx = X0 + slot * (i + 0.5),
                 down = b < a,
                 d = (b - a) * UNIT;
-              ladder(
-                cx - 10,
-                5,
-                a,
-                G.ink.quiet,
-                G.line.grid,
-                i * 90,
-                0.05 + i * 0.07
-              );
+              ladder(cx - 10, 5, a, G.ink.quiet, i * 90, 0.05 + i * 0.07);
               ladder(
                 cx + 7,
                 9,
                 b,
                 down ? HERO : G.ink.strong,
-                down ? G.line.heroData : G.line.data,
                 i * 90 + 45,
                 0.15 + i * 0.07
               );
               txt(
                 s,
-                value({ x: cx + 7, y: y(b) - 6, "text-anchor": "middle" }),
+                num({ x: cx + 7, y: y(b) - 6, "text-anchor": "middle" }),
                 fmt(b * UNIT)
               );
               txt(
                 s,
-                value(
+                num(
                   {
                     x: cx + 7,
-                    y: y(Math.max(a, b)) - 17,
+                    y: Math.min(y(a) - 6, y(b) - 6 - LINE),
                     "text-anchor": "middle",
                   },
                   down
@@ -1640,14 +1637,14 @@
               );
               txt(
                 s,
-                label({ x: cx, y: BASE + 15, "text-anchor": "middle" }),
+                cat({ x: cx, y: BASE + 17, "text-anchor": "middle" }),
                 name
               );
               const hit = el(s, "rect", {
                 x: cx - slot / 2,
-                y: y(Math.max(a, b)) - 24,
+                y: y(Math.max(a, b)) - 30,
                 width: slot,
-                height: Math.max(a, b) * STEP + 24,
+                height: Math.max(a, b) * STEP + 30,
                 fill: "none",
                 "pointer-events": "all",
                 class: "hit",
@@ -1660,31 +1657,34 @@
             // 图例：一对小梯
             const lx = X1 - 92;
             [
-              [0, "2025", G.ink.quiet, 5, G.line.grid],
-              [46, "2026", G.ink.strong, 9, G.line.data],
-            ].forEach(([dx, t, ink, half, w]) => {
+              [0, "2025", G.ink.quiet, 5],
+              [46, "2026", G.ink.strong, 9],
+            ].forEach(([dx, t, ink, half]) => {
               for (let k = 0; k < 4; k++)
                 el(s, "line", {
                   x1: lx + dx - half,
                   x2: lx + dx + half,
-                  y1: 12 + k * 3.4,
-                  y2: 12 + k * 3.4,
+                  y1: 20 + k * 3.4,
+                  y2: 20 + k * 3.4,
                   stroke: ink,
-                  "stroke-width": w,
+                  "stroke-width": G.line.rung,
                 });
-              txt(s, tick({ x: lx + dx + half + 4, y: 20 }), t);
+              txt(s, cat({ x: lx + dx + half + 4, y: 28 }), t);
             });
+            txt(s, unit({ x: X0, y: BASE + 40 }), "一档 = 200 人");
           });
         })();
 
-        // ════ F7 · Stacked Rungs ════
+        // ════ J07 · 堆叠柱图 ════
         (() => {
           // 堆叠梯：一档 = 100 杯，每家店一架梯，自下而上依次是咖啡、茶、果汁三段，段高 = 档数，总高 = 当月杯数。
           // 三段用档宽与墨色两重区分：咖啡宽档实墨、茶中档中灰、果汁窄档浅灰，梯身逐段收窄，段界一眼可见；
           // 档宽不编码数据，段与段之间不留空，总高不失真；
           // 类目名直接写在最右一架的各段旁。店按总杯数从多到少排。档宽带确定性抖动，档数不抖。
           // 标题所指的是校园店的茶这一段，几何上不突出，整段上主角色。4 架静态即可，每段 hover 出读数。
-          const { G, jit, tick, value, label } = showMeChart;
+          // 2026-12 规格：四架的总杯数都写在梯顶；中间各段的高低从纵轴上本来就读不出，靠数档（一档 = 100 杯），
+          // 所以纵轴刻度与网格去掉，比例尺写在图底。段的明度编码饮品类别，只抖档宽，不抖透明度。
+          const { G, jit, num, cat, unit } = showMeChart;
           // [名称, 墨色, 半档宽]
           const KIND = [
             ["咖啡", G.ink.strong, 18],
@@ -1699,38 +1699,20 @@
           ];
           const STAR = ["校园店", 1];
           reveal($("drinks"), (s) => {
-            const X0 = 52,
-              X1 = 336,
-              BASE = 234,
-              STEP = 3.2,
+            const X0 = 40,
+              X1 = 340,
+              BASE = 256,
+              STEP = 3.4,
               HALF = KIND[0][2];
             const slot = (X1 - X0) / SHOP.length,
               y = (n) => BASE - n * STEP;
-            [20, 40, 60].forEach((n) => {
-              el(s, "line", {
-                x1: X0 - 4,
-                x2: X1,
-                y1: y(n),
-                y2: y(n),
-                stroke: G.ink.guide,
-                "stroke-width": G.line.grid,
-                "stroke-dasharray": "1 3",
-              });
-              txt(
-                s,
-                tick({ x: X0 - 8, y: y(n) + 2.2, "text-anchor": "end" }),
-                fmt(n * 100)
-              );
-            });
-            txt(s, tick({ x: X0 - 8, y: BASE + 2.2, "text-anchor": "end" }), 0);
-            txt(s, tick({ x: X0 - 8, y: y(66), "text-anchor": "end" }), "杯");
             el(s, "line", {
-              x1: X0 - 4,
+              x1: X0,
               x2: X1,
-              y1: BASE,
-              y2: BASE,
+              y1: BASE + 3,
+              y2: BASE + 3,
               stroke: G.ink.quiet,
-              "stroke-width": G.line.base,
+              "stroke-width": G.line.hair,
             });
             SHOP.forEach(([shop, parts], i) => {
               const cx = X0 + slot * (i + 0.5),
@@ -1751,7 +1733,7 @@
                     y1: y(k),
                     y2: y(k),
                     stroke: star ? HERO : KIND[p][1],
-                    "stroke-width": star ? G.line.heroData : G.line.data,
+                    "stroke-width": G.line.rung,
                   });
                 }
                 const hit = el(s, "rect", {
@@ -1770,39 +1752,42 @@
                 if (star)
                   txt(
                     s,
-                    value({ x: cx + HALF + 5, y: y(n0 + n / 2) + 3 }, true),
+                    num({ x: cx + HALF + 5, y: y(n0 + n / 2) + 3 }, true),
                     fmt(n * 100)
                   );
                 // 最右一架旁直接写类目名
                 if (i === SHOP.length - 1)
                   txt(
                     s,
-                    label({ x: cx + HALF + 6, y: y(n0 + n / 2) + 3 }),
+                    cat({ x: cx + HALF + 6, y: y(n0 + n / 2) + 3 }),
                     KIND[p][0]
                   );
                 n0 += n;
               });
               txt(
                 s,
-                value({ x: cx, y: y(total) - 7, "text-anchor": "middle" }),
+                num({ x: cx, y: y(total) - 7, "text-anchor": "middle" }),
                 fmt(total * 100)
               );
               txt(
                 s,
-                label({ x: cx, y: BASE + 15, "text-anchor": "middle" }),
+                cat({ x: cx, y: BASE + 17, "text-anchor": "middle" }),
                 shop
               );
             });
+            txt(s, unit({ x: X0, y: BASE + 40 }), "一档 = 100 杯");
           });
         })();
 
-        // ════ F8 · Plumb Scatter ════
+        // ════ J08 · 散点图 ════
         (() => {
-          // 铅垂散点：一点 = 一家奶茶店，横轴 = 离最近地铁站的步行距离（米），纵轴 = 9 月日均单量，都从零起、线性。
+          // 散点图：一点 = 一家奶茶店，横轴 = 离最近地铁站的步行距离（米），纵轴 = 9 月日均单量，都从零起、线性。
           // 每个点垂一根发丝到地面，横向读距离就顺着线落到刻度上；一条虚线 = 其余 15 家的最小二乘趋势。
           // 标题所指的学府路店只是一点，几何上不突出，点、铅垂线和店名上主角色。
           // 16 个点静态即可，点上 hover 出店名与两项读数。
-          const { G, jit, tick, value, label } = showMeChart;
+          // 2026-12 规格例外：16 个点只标了学府路店，两条轴都保留，刻度字降到单位行一档，网格不细于 floor。
+          // 点与铅垂线的明度不编码数据，非主角的点抖点径与透明度；铅垂线长度就是单量，只抖透明度。
+          const { G, jit, num, cat, unit, alpha } = showMeChart;
           const DIST = [
             60, 120, 170, 240, 300, 370, 450, 520, 590, 680, 760, 830, 1040,
             1110, 1190,
@@ -1821,10 +1806,10 @@
               shops.reduce((a, c) => a + (c.d - mx) ** 2, 0),
             fit = (d) => my + slope * (d - mx);
           reveal($("teashop"), (s) => {
-            const X0 = 48,
-              X1 = 380,
-              Y0 = 230,
-              TOP = 30,
+            const X0 = 56,
+              X1 = 368,
+              Y0 = 244,
+              TOP = 58,
               DMAX = 1200,
               VMAX = 800;
             const x = (d) => X0 + (d / DMAX) * (X1 - X0),
@@ -1836,19 +1821,19 @@
                 y1: y(v),
                 y2: y(v),
                 stroke: G.ink.guide,
-                "stroke-width": G.line.grid,
+                "stroke-width": G.line.floor,
                 "stroke-dasharray": "1 3",
               });
               txt(
                 s,
-                tick({ x: X0 - 8, y: y(v) + 2.2, "text-anchor": "end" }),
+                unit({ x: X0 - 8, y: y(v) + 2.2, "text-anchor": "end" }),
                 v
               );
             }
-            txt(s, tick({ x: X0 - 8, y: Y0 + 2.2, "text-anchor": "end" }), 0);
+            txt(s, unit({ x: X0 - 8, y: Y0 + 2.2, "text-anchor": "end" }), 0);
             txt(
               s,
-              tick({ x: X0 - 8, y: TOP - 14, "text-anchor": "end" }),
+              unit({ x: X0 - 8, y: TOP - 14, "text-anchor": "end" }),
               "单/天"
             );
             el(s, "line", {
@@ -1857,13 +1842,13 @@
               y1: Y0,
               y2: Y0,
               stroke: G.ink.quiet,
-              "stroke-width": G.line.base,
+              "stroke-width": G.line.hair,
             });
             for (let d = 0; d <= DMAX; d += 300)
-              txt(s, tick({ x: x(d), y: Y0 + 14, "text-anchor": "middle" }), d);
+              txt(s, unit({ x: x(d), y: Y0 + 15, "text-anchor": "middle" }), d);
             txt(
               s,
-              tick({ x: X1, y: Y0 + 26, "text-anchor": "end" }),
+              unit({ x: X1, y: Y0 + 30, "text-anchor": "end" }),
               "离地铁站步行距离 · 米"
             );
             el(s, "line", {
@@ -1872,14 +1857,19 @@
               y1: y(fit(0)),
               y2: y(fit(DMAX)),
               stroke: G.ink.quiet,
-              "stroke-width": G.line.base,
+              "stroke-width": G.line.hair,
               "stroke-dasharray": "4 3",
               class: "fade",
               style: dl(0.6),
             });
             txt(
               s,
-              tick({ x: x(20), y: y(130), class: "fade", style: dl(0.6) }),
+              cat({
+                x: x(20),
+                y: y(130),
+                class: "name fade",
+                style: dl(0.6),
+              }),
               `其余 ${n} 家：每远 100 米少 ${Math.round(-slope * 100)} 单`
             );
             [...shops, STAR].forEach((c, i) => {
@@ -1890,8 +1880,9 @@
                 y1: y(c.v),
                 y2: Y0,
                 stroke: star ? HERO : G.ink.mass,
-                "stroke-width": star ? G.line.heroThread : G.line.thread,
+                "stroke-width": star ? G.line.hairMax : G.line.floor,
                 "stroke-dasharray": star ? null : "1 2",
+                "stroke-opacity": star ? null : alpha(i, 29),
                 class: "fade",
                 style: dl(0.1 + i * 0.03),
               });
@@ -1902,6 +1893,7 @@
                   ? G.dot.head
                   : G.dot.mark * (1 + jit(i, 29, G.jitter.size)),
                 fill: star ? HERO : G.ink.strong,
+                "fill-opacity": star ? null : alpha(i, 30),
                 class: "pop",
                 style: dl(0.2 + i * 0.03),
               });
@@ -1909,24 +1901,28 @@
             });
             txt(
               s,
-              value({ x: x(STAR.d) + 6, y: y(STAR.v) - 6 }, true),
+              cat({
+                x: x(STAR.d) + 6,
+                y: y(STAR.v) - 6,
+                fill: HERO_TEXT,
+                "font-weight": 500,
+              }),
               STAR.name
             );
-            txt(
-              s,
-              tick({ x: x(STAR.d) + 6, y: y(STAR.v) + 5 }),
-              "正对小学校门"
-            );
+            txt(s, cat({ x: x(STAR.d) + 6, y: y(STAR.v) + 7 }), "正对小学校门");
+            txt(s, unit({ x: X0 - 30, y: Y0 + 30 }), "一点 = 一家店");
           });
         })();
 
-        // ════ F9 · Rung Waterfall ════
+        // ════ J09 · 瀑布图 ════
         (() => {
           // 梯档瀑布：一档 = 200 万立方米。首尾两架从零起画存量；中间每一级只画变化量，
           // 悬在上一级结束的水位上：流入的档是实线，从水位往上加；流出的档是虚线，从水位往下扣。
           // 年末存量由年初加各级增减算出，不另写数，保证自洽。一道虚线把相邻两级的水位接起来。
           // 灌溉是流出里最长的一段，几何已凸显，不上主角色。6 级静态即可，每级 hover 出读数。
-          const { G, jit, tick, value, label } = showMeChart;
+          // 2026-12 规格：六级的存量或增减都写在顶上，不画纵轴、刻度和网格，单位写在图底。
+          // 档的明度与虚实编码存量 / 流入 / 流出，只抖档宽，不抖透明度；水位接线编码数据，保留。
+          const { G, jit, num, cat, unit } = showMeChart;
           const UNIT = 2; // 一档 = 2 百万立方米
           const START = 64;
           const FLOW = [
@@ -1949,43 +1945,21 @@
             ["年末蓄水", 0, END, "stock"],
           ];
           reveal($("reservoir"), (s) => {
-            const X0 = 52,
-              X1 = 384,
-              BASE = 228,
-              STEP = 3.5,
+            const X0 = 30,
+              X1 = 370,
+              BASE = 250,
+              STEP = 3.6,
               HALF = 16;
             const slot = (X1 - X0) / COL.length,
               cx = (i) => X0 + slot * (i + 0.5),
               y = (m) => BASE - (m / UNIT) * STEP;
-            [40, 80].forEach((m) => {
-              el(s, "line", {
-                x1: X0 - 4,
-                x2: X1,
-                y1: y(m),
-                y2: y(m),
-                stroke: G.ink.guide,
-                "stroke-width": G.line.grid,
-                "stroke-dasharray": "1 3",
-              });
-              txt(
-                s,
-                tick({ x: X0 - 8, y: y(m) + 2.2, "text-anchor": "end" }),
-                m
-              );
-            });
-            txt(s, tick({ x: X0 - 8, y: BASE + 2.2, "text-anchor": "end" }), 0);
-            txt(
-              s,
-              tick({ x: X0 - 8, y: y(120), "text-anchor": "end" }),
-              "百万方"
-            );
             el(s, "line", {
-              x1: X0 - 4,
+              x1: X0,
               x2: X1,
-              y1: BASE,
-              y2: BASE,
+              y1: BASE + 3,
+              y2: BASE + 3,
               stroke: G.ink.quiet,
-              "stroke-width": G.line.base,
+              "stroke-width": G.line.hair,
             });
             COL.forEach(([name, a, b, kind], i) => {
               const x = cx(i),
@@ -2004,7 +1978,7 @@
                     : kind === "in"
                       ? G.ink.strong
                       : G.ink.data,
-                  "stroke-width": G.line.data,
+                  "stroke-width": G.line.rung,
                   "stroke-dasharray": out ? "2 1.6" : null,
                   class: "fade",
                   style: dl(0.1 + i * 0.16 + (out ? hi - m : m - lo) * 0.004),
@@ -2018,16 +1992,16 @@
                   y1: y(b),
                   y2: y(b),
                   stroke: G.ink.quiet,
-                  "stroke-width": G.line.grid,
+                  "stroke-width": G.line.floor,
                   "stroke-dasharray": "2 2",
                 });
               const d = b - a;
               txt(
                 s,
-                value({ x, y: y(hi) - 6, "text-anchor": "middle" }),
+                num({ x, y: y(hi) - 6, "text-anchor": "middle" }),
                 kind === "stock" ? b : (d > 0 ? "+" : "−") + Math.abs(d)
               );
-              txt(s, label({ x, y: BASE + 15, "text-anchor": "middle" }), name);
+              txt(s, cat({ x, y: BASE + 17, "text-anchor": "middle" }), name);
               const hit = el(s, "rect", {
                 x: x - slot / 2,
                 y: y(hi) - 14,
@@ -2044,16 +2018,23 @@
                   : `${name} ${d > 0 ? "流入" : "流出"} ${Math.abs(d)} 百万方 · 水位 ${a} → ${b}`
               );
             });
+            txt(
+              s,
+              unit({ x: X0, y: BASE + 40 }),
+              "一档 = 2 百万立方米 · 读数单位：百万立方米"
+            );
           });
         })();
 
-        // ════ F10 · Dot Heat ════
+        // ════ J10 · 点阵热力图 ════
         (() => {
           // 点阵热力：7 行（周一到周日）× 16 列（6 点到 21 点，每列一小时），一格一粒实心点，
           // 点面积 = 该时段 9 月平均签到人次，半径按平方根换算，面积才和人次成正比。
           // 没人签到的格子留一个空心小圈，安静也看得见，不和「没数据」混淆。
           // 只标全表最大一格和周末最大一格；高峰本身最大，几何已凸显，不上主角色。112 格静态即可，格上 hover 出读数。
-          const { G, jit, tick, value, label } = showMeChart;
+          // 2026-12 规格例外：112 格只标了两格，钟点与星期两条类目轴保留，钟点刻度字降到单位行一档；点径图例就是图底的比例尺。
+          // 点只轻抖位置，不抖透明度：热力图的读者习惯把深浅读成数值，抖出来的深浅差会被误读。点径是数据，不抖。
+          const { G, jit, num, cat, unit } = showMeChart;
           const DAY = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"],
             H0 = 6,
             H1 = 21;
@@ -2080,10 +2061,10 @@
               .filter((c) => c.d >= 5)
               .reduce((a, c) => (c.v > a.v ? c : a));
           reveal($("gym"), (s) => {
-            const X0 = 58,
-              X1 = 380,
-              Y0 = 40,
-              ROW = 27,
+            const X0 = 66,
+              X1 = 370,
+              Y0 = 62,
+              ROW = 29,
               RMAX = 10;
             const x = (h) => X0 + ((h - H0) * (X1 - X0)) / (H1 - H0),
               y = (d) => Y0 + d * ROW,
@@ -2091,7 +2072,7 @@
             for (let h = H0; h <= H1; h += 3)
               txt(
                 s,
-                tick({ x: x(h), y: Y0 - 18, "text-anchor": "middle" }),
+                unit({ x: x(h), y: Y0 - 20, "text-anchor": "middle" }),
                 `${h}:00`
               );
             // 工作日与周末之间一道细分隔
@@ -2101,24 +2082,25 @@
               y1: (y(4) + y(5)) / 2,
               y2: (y(4) + y(5)) / 2,
               stroke: G.ink.guide,
-              "stroke-width": G.line.grid,
+              "stroke-width": G.line.floor,
               "stroke-dasharray": "1 3",
             });
             DAY.forEach((name, d) =>
               txt(
                 s,
-                label({ x: X0 - 20, y: y(d) + 2.8, "text-anchor": "end" }),
+                cat({ x: X0 - 20, y: y(d) + 3, "text-anchor": "end" }),
                 name
               )
             );
             cells.forEach((c, i) => {
+              const read = c === top || c === weTop;
               const dot = el(s, "circle", {
                 cx: x(c.h) + jit(i, 37, G.jitter.pos),
                 cy: y(c.d) + jit(i, 38, G.jitter.pos),
                 r: c.v ? r(c.v) : 1.3,
                 fill: c.v ? G.ink.strong : "none",
                 stroke: c.v ? null : G.ink.quiet,
-                "stroke-width": c.v ? null : G.line.grid,
+                "stroke-width": c.v ? null : G.line.floor,
                 class: "pop",
                 style: dl(0.05 + (c.h - H0) * 0.03 + c.d * 0.02),
               });
@@ -2130,37 +2112,41 @@
             [top, weTop].forEach((c) =>
               txt(
                 s,
-                value({
+                num({
                   x: x(c.h),
-                  y: y(c.d) + 2.8,
+                  y: y(c.d) + 3,
                   "text-anchor": "middle",
                   fill: "var(--color-card)",
                 }),
                 c.v
               )
             );
-            // 峰值读数写在点里，不压邻格；点面积图例：三档
-            [10, 40, 80].forEach((v, k) => {
-              const lx = X0 + 40 + k * 52,
-                ly = y(6) + 34;
-              el(s, "circle", { cx: lx, cy: ly, r: r(v), fill: G.ink.strong });
-              txt(s, tick({ x: lx + r(v) + 4, y: ly + 2.2 }), v);
-            });
+            // 峰值读数写在点里，不压邻格；点面积图例：三档，当图底的比例尺
+            const ly = y(6) + 44;
             txt(
               s,
-              tick({ x: X0 + 26, y: y(6) + 36.2, "text-anchor": "end" }),
-              "人次"
+              unit({ x: X0 - 20, y: ly + 2.6, "text-anchor": "end" }),
+              "点面积"
             );
+            [10, 40, 80].forEach((v, k) => {
+              const lx = X0 + k * 52;
+              el(s, "circle", { cx: lx, cy: ly, r: r(v), fill: G.ink.strong });
+              txt(s, unit({ x: lx + r(v) + 4, y: ly + 2.6 }), v);
+            });
+            txt(s, unit({ x: X0 + 2 * 52 + 30, y: ly + 2.6 }), "人次");
           });
         })();
 
-        // ════ F11 · Tick Gauge ════
+        // ════ J11 · 进度表盘 ════
         (() => {
           // 刻度表盘：270° 的弧上 100 根径向刻度，一根 = 全年目标的 1%，从左下起顺时针走到右下。
           // 已完成的刻度用实墨；按日历这时本该完成、实际还没完成的那几根上主角色 ——
           // 标题说的就是这段落差，它在几何上只是几根刻度，不上色读不出来；其余未完成的用浅墨。
           // 弧外一根指针标出时间进度，环心写完成率与株数。100 根刻度静态即可，刻度 hover 出百分位。
-          const { G, jit, tick, value, label } = showMeChart;
+          // 2026-12 规格：完成率、时间进度和落差都直接写在图上，弧边的 0 / 50 / 100% 刻度字去掉，起点与方向写进图底单位行。
+          // 刻度的明度编码已种 / 落后 / 未种，只抖内端长度，不抖透明度；每十根加长的那根是读数家具，不抖。
+          // 环心完成率是这张图的读数焦点，字号显式写成 26（三档里没有环心大字这一档），其余文字走 num / cat / unit。
+          const { G, jit, num, cat, unit } = showMeChart;
           const TARGET = 50000,
             DONE = 34000,
             // 截至 9 月 23 日，全年已过去的比例
@@ -2171,7 +2157,7 @@
             pct = Math.round((DONE / TARGET) * 100);
           reveal($("trees"), (s) => {
             const CX = 200,
-              CY = 128,
+              CY = 164,
               R0 = 88,
               R1 = 108,
               A0 = 135,
@@ -2181,7 +2167,12 @@
               const lag = k >= pct && k < pace,
                 a = ang(k + 0.5),
                 deca = k % 10 === 0,
-                [xa, ya] = pol(CX, CY, R0 + (deca ? -5 : jit(k, 41, 2.5)), a),
+                [xa, ya] = pol(
+                  CX,
+                  CY,
+                  R0 + (deca ? -5 : (R1 - R0) * jit(k, 41, G.jitter.len)),
+                  a
+                ),
                 [xb, yb] = pol(CX, CY, R1, a),
                 t = el(s, "line", {
                   x1: xa,
@@ -2189,7 +2180,7 @@
                   x2: xb,
                   y2: yb,
                   stroke: lag ? HERO : k < pct ? G.ink.strong : G.ink.mass,
-                  "stroke-width": lag ? G.line.heroData : G.line.data,
+                  "stroke-width": G.line.rung,
                   class: "fade",
                   style: dl(0.05 + k * 0.008),
                 });
@@ -2198,18 +2189,6 @@
                 `第 ${k + 1} 个百分点 · ${k < pct ? "已种" : lag ? "按时间本该种完" : "未种"}`
               );
             }
-            [0, 50, 100].forEach((k) => {
-              const [x, y] = pol(CX, CY, R0 - 14, ang(k));
-              txt(
-                s,
-                tick({
-                  x,
-                  y: y + 2.2,
-                  "text-anchor": k ? (k === 100 ? "end" : "middle") : "start",
-                }),
-                `${k}%`
-              );
-            });
             // 时间进度指针
             const [px0, py0] = pol(CX, CY, R1 + 3, ang(pace)),
               [px1, py1] = pol(CX, CY, R1 + 16, ang(pace));
@@ -2219,12 +2198,17 @@
               x2: px1,
               y2: py1,
               stroke: G.ink.strong,
-              "stroke-width": G.line.base,
+              "stroke-width": G.line.rung,
             });
-            txt(s, tick({ x: px1 + 4, y: py1 - 2 }), `时间过去 ${pace}%`);
+            const pt = txt(s, cat({ x: px1 + 4, y: py1 - 2 }), "时间过去 ");
+            el(pt, "tspan", {
+              "font-weight": 600,
+              fill: G.ink.strong,
+              style: "font-family:var(--font-mono)",
+            }).textContent = `${pace}%`;
             txt(
               s,
-              value({
+              num({
                 x: CX,
                 y: CY + 4,
                 "text-anchor": "middle",
@@ -2234,29 +2218,36 @@
             );
             txt(
               s,
-              tick({ x: CX, y: CY + 20, "text-anchor": "middle" }),
+              cat({ x: CX, y: CY + 21, "text-anchor": "middle" }),
               `已种 ${fmt(DONE)} / ${fmt(TARGET)} 株`
             );
             txt(
               s,
-              value({ x: CX, y: CY + 62, "text-anchor": "middle" }, true),
+              num({ x: CX, y: CY + 62, "text-anchor": "middle" }, true),
               `落后 ${pace - pct} 个点`
             );
             txt(
               s,
-              tick({ x: CX, y: CY + 74, "text-anchor": "middle" }),
+              cat({ x: CX, y: CY + 76, "text-anchor": "middle" }),
               `≈ ${fmt(((pace - pct) * TARGET) / 100)} 株`
+            );
+            txt(
+              s,
+              unit({ x: CX, y: 290, "text-anchor": "middle" }),
+              "一根 = 全年目标的 1% · 从左下起顺时针 · 每十根一根加长"
             );
           });
         })();
 
-        // ════ F12 · Dumbbell Queue ════
+        // ════ J12 · 哑铃图 ════
         (() => {
           // 哑铃串珠：一行 = 一个办事项，横轴 = 平均等候分钟，从零起、线性。空心点 = 上线预约前，实心点 = 上线后，
           // 两点之间每一分钟的中点穿一粒珠子，珠子数 = 省下的分钟数，数得出来。两端各写分钟数。
           // 行按省下的分钟从多到少排；第一行的串最长，几何已凸显，不上主角色。
           // 6 行静态即可，整行 hover 出前后读数。
-          const { G, jit, tick, value, label } = showMeChart;
+          // 2026-12 规格：每行两端都写了分钟数，不画横轴刻度和网格，比例尺写在图底。
+          // 珠子的明度不编码数据，抖透明度、点径和纵向位置；珠子个数与横向位置是数据，不抖。
+          const { G, jit, num, cat, unit, alpha } = showMeChart;
           // [事项, 上线前, 上线后]
           const ITEM = [
             ["换领身份证", 41, 8],
@@ -2267,39 +2258,18 @@
             ["户口迁移", 22, 16],
           ].sort((a, b) => b[1] - b[2] - (a[1] - a[2]));
           reveal($("counter"), (s) => {
-            const X0 = 96,
-              X1 = 380,
-              TOP = 46,
-              ROW = 34,
+            const X0 = 100,
+              X1 = 362,
+              TOP = 58,
+              ROW = 40,
               MAX = 45;
             const x = (m) => X0 + (m / MAX) * (X1 - X0),
               y = (i) => TOP + i * ROW;
-            for (let m = 0; m <= MAX; m += 15) {
-              el(s, "line", {
-                x1: x(m),
-                x2: x(m),
-                y1: TOP - 16,
-                y2: y(ITEM.length - 1) + 12,
-                stroke: G.ink.guide,
-                "stroke-width": G.line.grid,
-                "stroke-dasharray": "1 3",
-              });
-              txt(
-                s,
-                tick({ x: x(m), y: TOP - 22, "text-anchor": "middle" }),
-                m
-              );
-            }
-            txt(
-              s,
-              tick({ x: X0 - 12, y: TOP - 22, "text-anchor": "end" }),
-              "分钟"
-            );
             ITEM.forEach(([name, a, b], i) => {
               const yy = y(i);
               txt(
                 s,
-                label({ x: X0 - 12, y: yy + 2.8, "text-anchor": "end" }),
+                cat({ x: X0 - 14, y: yy + 3, "text-anchor": "end" }),
                 name
               );
               el(s, "line", {
@@ -2308,7 +2278,7 @@
                 y1: yy,
                 y2: yy,
                 stroke: G.ink.mass,
-                "stroke-width": G.line.thread,
+                "stroke-width": G.line.floor,
               });
               for (let m = b; m < a; m++)
                 el(s, "circle", {
@@ -2316,6 +2286,7 @@
                   cy: yy + jit(i * 60 + m, 43, G.jitter.pos),
                   r: G.dot.tick * (1 + jit(i * 60 + m, 44, G.jitter.size)),
                   fill: G.ink.data,
+                  "fill-opacity": alpha(i * 60 + m, 43),
                   class: "pop",
                   style: dl(0.25 + i * 0.05 + (a - m) * 0.012),
                 });
@@ -2325,7 +2296,7 @@
                 r: G.dot.mark,
                 fill: "var(--color-card)",
                 stroke: G.ink.strong,
-                "stroke-width": G.line.data,
+                "stroke-width": G.line.rung,
                 class: "pop",
                 style: dl(0.1 + i * 0.05),
               });
@@ -2337,17 +2308,17 @@
                 class: "pop",
                 style: dl(0.5 + i * 0.05),
               });
-              txt(s, tick({ x: x(a) + 7, y: yy + 2.2 }), a);
+              txt(s, num({ x: x(a) + 7, y: yy + 3.5 }), a);
               txt(
                 s,
-                value({ x: x(b) - 7, y: yy + 2.8, "text-anchor": "end" }),
+                num({ x: x(b) - 7, y: yy + 3.5, "text-anchor": "end" }),
                 b
               );
               txt(
                 s,
-                tick({
+                cat({
                   x: (x(a) + x(b)) / 2,
-                  y: yy - 6,
+                  y: yy - 7,
                   "text-anchor": "middle",
                 }),
                 `省 ${a - b}`
@@ -2355,7 +2326,7 @@
               const hit = el(s, "rect", {
                 x: 0,
                 y: yy - ROW / 2,
-                width: X1 + 20,
+                width: X1 + 30,
                 height: ROW,
                 fill: "none",
                 "pointer-events": "all",
@@ -2366,39 +2337,56 @@
                 `${name} · 上线前 ${a} 分钟 → 上线后 ${b} 分钟，省 ${a - b} 分钟`
               );
             });
+            txt(
+              s,
+              unit({ x: X0 - 70, y: y(ITEM.length - 1) + 40 }),
+              "一粒珠 = 省下 1 分钟 · 读数单位：分钟"
+            );
           });
         })();
 
-        // ════ F13 · Nested Treemap ════
+        // ════ J13 · 嵌套矩形树图 ════
         (() => {
-          // 嵌套矩形树图：squarify 布局，面积 = 工时。父组靠标题带和组间留白分开，叶子同一明度；主角 = 最大叶子描一圈橙边（整块涂橙会压过面积本身）。
+          // 嵌套矩形树图：squarify 布局，面积 = 支出（千元）。父组靠标题带和组间留白分开，叶子同一明度；主角 = 最大叶子描一圈橙边（整块涂橙会压过面积本身）。
+          // 叶子名全局唯一、最大值不并列：主角和分组都按名字查找
+          // 2026-12 规格：面积图没有逐单位图元，不抖；叶子与组都直接写了名字和金额，本来就没有轴。文案与画布今天刚定，
+          // 只改文字层级：组名走 cat、占比与金额走 num；叶子上的字压在 I70 上，取纸色保对比度，不再乘透明度。
+          // 主角描边 2.5 保留：rung 粗细的橙边压在 I70 色块边上几乎看不出，共享层里还没有「主角描边环」这一档。
+          const { G, num, cat } = showMeChart;
           const GROUPS = [
             [
-              "PRODUCT",
+              "居住",
               [
-                ["Core app", 260],
-                ["Collaboration", 190],
-                ["Search", 110],
-                ["Mobile", 80],
+                ["房贷", 58],
+                ["物业水电", 12],
+                ["家电家具", 9],
               ],
             ],
             [
-              "PLATFORM",
+              "吃饭",
               [
-                ["AI systems", 170],
-                ["Data infra", 120],
-                ["APIs", 105],
+                ["买菜", 25],
+                ["外卖", 11],
+                ["下馆子", 9],
               ],
             ],
             [
-              "GROWTH",
+              "孩子",
               [
-                ["Acquisition", 90],
-                ["Retention", 80],
-                ["Onboarding", 75],
+                ["学费", 16],
+                ["兴趣班", 14],
+                ["课外辅导", 10],
+              ],
+            ],
+            [
+              "出行",
+              [
+                ["养车", 13],
+                ["旅行", 11],
               ],
             ],
           ];
+          const wan = (v) => (v / 10).toFixed(1) + " 万";
           const squarify = (items, x, y, w, h) => {
             // items:[name,value] 已按值降序；返回 [{name,value,x,y,w,h}]
             const out = [],
@@ -2492,20 +2480,22 @@
               const kids = GROUPS.find((x) => x[0] === g.name)[1]
                 .slice()
                 .sort((a, b) => b[1] - a[1]);
-              txt(
+              const gt = txt(
                 s,
-                {
+                cat({
                   x: g.x + GAP / 2 + 6,
                   y: g.y + GAP / 2 + 12,
-                  "font-size": 9,
-                  "font-weight": 600,
-                  fill: MUTED,
-                  "letter-spacing": ".1em",
-                  class: "fade",
+                  "font-weight": 500,
+                  class: "name fade",
                   style: `animation-delay:${gi * 0.1}s`,
-                },
-                `${g.name} · ${Math.round((g.value / TOTAL) * 100)}%`
+                }),
+                `${g.name} · `
               );
+              el(gt, "tspan", {
+                "font-weight": 600,
+                fill: G.ink.strong,
+                style: "font-family:var(--font-mono)",
+              }).textContent = `${Math.round((g.value / TOTAL) * 100)}%`;
               squarify(
                 kids,
                 g.x + GAP / 2,
@@ -2528,34 +2518,31 @@
                 });
                 tip(
                   r,
-                  `${g.name} / ${leaf.name} — ${leaf.value} h · ${((leaf.value / TOTAL) * 100).toFixed(1)}%`
+                  `${g.name} / ${leaf.name} · ${wan(leaf.value)}元 · ${((leaf.value / TOTAL) * 100).toFixed(1)}%`
                 );
                 if (leaf.w > 70 && leaf.h > 34) {
                   txt(
                     s,
-                    {
+                    cat({
                       x: leaf.x + 10,
                       y: leaf.y + 18,
-                      "font-size": 10,
-                      "font-weight": 600,
+                      "font-weight": 500,
                       fill: PAPER,
-                      class: "fade",
+                      class: "name fade",
                       style: `animation-delay:${0.3 + gi * 0.1 + li * 0.06}s`,
-                    },
+                    }),
                     leaf.name
                   );
                   txt(
                     s,
-                    {
+                    num({
                       x: leaf.x + 10,
                       y: leaf.y + 31,
-                      "font-size": 9,
                       fill: PAPER,
-                      opacity: 0.75,
                       class: "fade",
                       style: `animation-delay:${0.3 + gi * 0.1 + li * 0.06}s`,
-                    },
-                    leaf.value + " h"
+                    }),
+                    wan(leaf.value)
                   );
                 }
               });
@@ -2563,42 +2550,27 @@
           });
         })();
 
-        // ════ F14 · Rung Histogram ════
+        // ════ J14 · 直方图 ════
         (() => {
           // 梯档直方：横轴 = 单程通勤分钟，15 分钟一箱，箱与箱紧挨着不留缝，最后一箱是 90 分钟以上的开口箱；
           // 一档 = 1% 的受访通勤者，箱高 = 档数，从零起不截断，七箱合计 100 档。
           // 45 分钟是「通勤圈」的考核线：线内三箱实墨、线外浅墨，线两侧各写合计。档宽随箱宽铺满，只留 1.5 的边缝。
+          // 每箱顶上都写了占比，不画纵轴与网格；横向保留箱边的分钟数，那是类目名。
+          // 档宽 G.line.rung，横向长度带确定性抖动；档的明度编码圈内 / 圈外，所以不抖透明度。
           // 线内三箱本身最高，几何已凸显，不上主角色。7 箱静态即可，每箱 hover 出读数。
-          const { G, jit, tick, value, label } = showMeChart;
+          const { G, jit, num, cat, unit } = showMeChart;
           const EDGE = 15,
             LINE = 45;
           const BIN = [9, 24, 38, 17, 7, 3, 2]; // 各箱占比 %，末箱 = 90 分钟以上
           const within = BIN.slice(0, LINE / EDGE).reduce((a, b) => a + b, 0);
           reveal($("commute"), (s) => {
-            const X0 = 48,
-              X1 = 376,
-              BASE = 248,
-              STEP = 4.6;
+            const X0 = 40,
+              X1 = 360,
+              BASE = 252,
+              STEP = 4.8;
             const bw = (X1 - X0) / BIN.length,
               xe = (k) => X0 + k * bw,
               y = (n) => BASE - n * STEP;
-            [10, 20, 30, 40].forEach((n) => {
-              el(s, "line", {
-                x1: X0 - 4,
-                x2: X1,
-                y1: y(n),
-                y2: y(n),
-                stroke: G.ink.guide,
-                "stroke-width": G.line.grid,
-                "stroke-dasharray": "1 3",
-              });
-              txt(
-                s,
-                tick({ x: X0 - 8, y: y(n) + 2.2, "text-anchor": "end" }),
-                `${n}%`
-              );
-            });
-            txt(s, tick({ x: X0 - 8, y: BASE + 2.2, "text-anchor": "end" }), 0);
             BIN.forEach((n, k) => {
               const inside = (k + 1) * EDGE <= LINE,
                 g = el(s, "g", {
@@ -2609,17 +2581,17 @@
                 const trim =
                   1.5 + Math.abs(jit(k * 50 + r, 47, bw * G.jitter.len * 0.3));
                 el(g, "line", {
-                  x1: xe(k) + trim,
-                  x2: xe(k + 1) - trim,
+                  x1: (xe(k) + trim).toFixed(2),
+                  x2: (xe(k + 1) - trim).toFixed(2),
                   y1: y(r),
                   y2: y(r),
                   stroke: inside ? G.ink.strong : G.ink.quiet,
-                  "stroke-width": G.line.data,
+                  "stroke-width": G.line.rung,
                 });
               }
               txt(
                 s,
-                value({
+                num({
                   x: xe(k) + bw / 2,
                   y: y(n) - 6,
                   "text-anchor": "middle",
@@ -2642,54 +2614,66 @@
               );
             });
             el(s, "line", {
-              x1: X0 - 4,
+              x1: X0,
               x2: X1,
-              y1: BASE,
-              y2: BASE,
+              y1: BASE + 2.5,
+              y2: BASE + 2.5,
               stroke: G.ink.quiet,
-              "stroke-width": G.line.base,
+              "stroke-width": G.line.hair,
             });
             for (let k = 0; k < BIN.length; k++)
               txt(
                 s,
-                tick({ x: xe(k), y: BASE + 13, "text-anchor": "middle" }),
+                cat({
+                  x: xe(k),
+                  y: BASE + 15,
+                  "text-anchor": "middle",
+                  class: null,
+                }),
                 k * EDGE
               );
-            txt(s, tick({ x: X1, y: BASE + 13, "text-anchor": "end" }), "分钟");
-            // 45 分钟考核线
+            txt(s, cat({ x: X1, y: BASE + 15, "text-anchor": "end" }), "分钟");
+            // 45 分钟考核线：编码数据，保留
             const gx = xe(LINE / EDGE);
             el(s, "line", {
               x1: gx,
               x2: gx,
-              y1: BASE,
-              y2: 22,
+              y1: BASE + 2.5,
+              y2: 30,
               stroke: G.ink.strong,
-              "stroke-width": G.line.base,
+              "stroke-width": G.line.hairMax,
               "stroke-dasharray": "4 3",
             });
             txt(
               s,
-              value({ x: gx - 6, y: 32, "text-anchor": "end" }),
+              num({ x: gx - 6, y: 38, "text-anchor": "end" }),
               `${within}%`
             );
             txt(
               s,
-              tick({ x: gx - 6, y: 43, "text-anchor": "end" }),
+              cat({ x: gx - 6, y: 50, "text-anchor": "end" }),
               `${LINE} 分钟以内`
             );
-            txt(s, value({ x: gx + 6, y: 32 }), `${100 - within}%`);
-            txt(s, tick({ x: gx + 6, y: 43 }), "超过");
+            txt(s, num({ x: gx + 6, y: 38 }), `${100 - within}%`);
+            txt(s, cat({ x: gx + 6, y: 50 }), "超过");
+            txt(
+              s,
+              unit({ x: X0, y: BASE + 36 }),
+              "一档 = 1% 的通勤者 · 15 分钟一箱"
+            );
           });
         })();
 
-        // ════ F15 · Tick Box ════
+        // ════ J15 · 箱线图 ════
         (() => {
           // 刻度箱线：一行 = 一个年级 60 名学生每晚作业分钟，横轴从零起、线性。
           // 发丝框 = 中间一半学生（Q1 到 Q3），框里粗实线 = 中位数，两侧须线伸到 1.5 倍四分距以内最远的学生，
           // 须线外的学生逐个画空心点 = 异常值；五数与异常值都由下面的样本算出，不另写。
           // 框下一排短刻度 = 每位学生一根，框压缩掉的分布形状在这里还看得到。
           // 标题比的是两条中位线，位置本身就能读，不上主角色。5 行静态即可，框与异常点 hover 出读数。
-          const { G, jit, tick, value, label } = showMeChart;
+          // 2026-12 规格例外：五个年级只标了中位数，四分位、须线和 300 位学生都没标，横轴刻度与网格保留，刻度字降到单位行一档。
+          // 框与须线用发丝，中位线用 rung，粗细差一档才读得出「粗竖线」；学生刻度的明度不编码数据，抖长度与透明度，位置不抖。
+          const { G, jit, num, cat, unit, alpha } = showMeChart;
           const GRADE = [
             ["初一", 48],
             ["初二", 62],
@@ -2730,10 +2714,10 @@
             };
           });
           reveal($("homework"), (s) => {
-            const X0 = 52,
-              X1 = 380,
-              TOP = 46,
-              ROW = 44,
+            const X0 = 56,
+              X1 = 368,
+              TOP = 64,
+              ROW = 46,
               BOX = 12,
               MAX = 240;
             const x = (m) => X0 + (m / MAX) * (X1 - X0);
@@ -2742,14 +2726,14 @@
                 x1: x(m),
                 x2: x(m),
                 y1: TOP - 20,
-                y2: TOP + (rows.length - 1) * ROW + 20,
+                y2: TOP + (rows.length - 1) * ROW + 22,
                 stroke: G.ink.guide,
-                "stroke-width": G.line.grid,
+                "stroke-width": G.line.floor,
                 "stroke-dasharray": "1 3",
               });
               txt(
                 s,
-                tick({ x: x(m), y: TOP - 26, "text-anchor": "middle" }),
+                unit({ x: x(m), y: TOP - 26, "text-anchor": "middle" }),
                 m ? `${m / 60} 小时` : 0
               );
             }
@@ -2758,7 +2742,7 @@
                 g = el(s, "g", { class: "fade", style: dl(0.1 + k * 0.1) });
               txt(
                 s,
-                label({ x: X0 - 12, y: cy + 2.8, "text-anchor": "end" }),
+                cat({ x: X0 - 12, y: cy + 3, "text-anchor": "end" }),
                 r.name
               );
               [
@@ -2771,7 +2755,7 @@
                   y1: cy,
                   y2: cy,
                   stroke: G.ink.data,
-                  "stroke-width": G.line.data,
+                  "stroke-width": G.line.hair,
                 });
               });
               [r.lo, r.hi].forEach((v) =>
@@ -2781,7 +2765,7 @@
                   y1: cy - 4,
                   y2: cy + 4,
                   stroke: G.ink.data,
-                  "stroke-width": G.line.data,
+                  "stroke-width": G.line.hair,
                 })
               );
               const box = el(g, "rect", {
@@ -2791,7 +2775,7 @@
                 height: BOX,
                 fill: "var(--color-card)",
                 stroke: G.ink.strong,
-                "stroke-width": G.line.data,
+                "stroke-width": G.line.hair,
               });
               tip(
                 box,
@@ -2803,11 +2787,11 @@
                 y1: cy - BOX / 2,
                 y2: cy + BOX / 2,
                 stroke: G.ink.strong,
-                "stroke-width": G.line.hero,
+                "stroke-width": G.line.rung,
               });
               txt(
                 s,
-                value({
+                num({
                   x: x(r.md),
                   y: cy - BOX / 2 - 4,
                   "text-anchor": "middle",
@@ -2821,9 +2805,13 @@
                   x2: x(v),
                   y1: cy + BOX / 2 + 4,
                   y2:
-                    cy + BOX / 2 + 8 * (1 + jit(k * 70 + i, 54, G.jitter.len)),
+                    cy +
+                    BOX / 2 +
+                    4 +
+                    5 * (1 + jit(k * 70 + i, 54, G.jitter.len)),
                   stroke: G.ink.mass,
-                  "stroke-width": G.line.thread,
+                  "stroke-width": G.line.rung,
+                  "stroke-opacity": alpha(k * 70 + i, 54),
                 })
               );
               r.out.forEach((v, i) => {
@@ -2833,24 +2821,31 @@
                   r: G.dot.mark,
                   fill: "var(--color-card)",
                   stroke: G.ink.strong,
-                  "stroke-width": G.line.data,
+                  "stroke-width": G.line.hair,
                   class: "pop",
                   style: dl(0.5 + k * 0.1 + i * 0.04),
                 });
                 tip(o, `${r.name} · 一名学生 ${v} 分钟，超出须线`);
               });
             });
+            txt(
+              s,
+              unit({ x: X0 - 36, y: TOP + (rows.length - 1) * ROW + 50 }),
+              "一根短线 = 一位学生 · 读数单位：分钟"
+            );
           });
         })();
 
-        // ════ F16 · Stream Ribbon ════
+        // ════ J16 · 河流图 ════
         (() => {
           // 河流带：横轴 = 2025 年第 1–52 周，逐周等距；四条带自下而上是网约车、公交、地铁、骑行，
           // 带宽 = 该方式当周出行人次，四条带合起来的河宽 = 当周总出行，河道以中线上下对称铺开。
           // 四档浅墨实色填带，带与带之间一道卡片色细缝；最会变的骑行放在最外侧，涨落不被别的带推着走。
           // 标注只写骑行份额的冬季最低与夏季最高两处，春节那周写总量。骑行带夏天本身最宽，不上主角色。
           // 52 周静态即可，逐周 hover 出四种方式与骑行份额。
-          const { G, jit, tick, value, label } = showMeChart;
+          // 2026-12 规格：河流图本来没有纵轴；月份刻度是横向的类目轴，刻度字降到单位行一档。面积图没有逐单位图元，不抖。
+          // 带名压在浅墨带上，类目标签的浅墨在带色上过不了 4.5，带名改用实墨。画布加高到 360，给春节标注、月份轴和单位行各留一行。
+          const { G, num, cat, unit } = showMeChart;
           const MODE = [
             ["网约车", I8],
             ["公交", I14],
@@ -2881,7 +2876,7 @@
           reveal($("trips"), (s) => {
             const X0 = 36,
               X1 = 780,
-              MID = 160,
+              MID = 162,
               K = 0.085; // 每万人次的纵向像素
             const x = (i) => X0 + (i * (X1 - X0)) / 51;
             // 每周自下而上各带的边界
@@ -2898,7 +2893,7 @@
                 d: `M${up.join("L")}L${down.join("L")}Z`,
                 fill,
                 stroke: "var(--color-card)",
-                "stroke-width": G.line.base,
+                "stroke-width": G.line.floor,
                 "stroke-linejoin": "round",
                 class: "fade",
                 style: dl(0.1 + m * 0.12),
@@ -2908,9 +2903,9 @@
               if (m < 3)
                 txt(
                   s,
-                  label({
+                  cat({
                     x: x(45),
-                    y: (e[m] + e[m + 1]) / 2 + 2.8,
+                    y: (e[m] + e[m + 1]) / 2 + 3,
                     "text-anchor": "middle",
                     fill: G.ink.strong,
                   }),
@@ -2923,12 +2918,13 @@
                 d: "M" + pts(b).join("L"),
                 fill: "none",
                 stroke: G.ink.strong,
-                "stroke-width": G.line.base,
+                "stroke-width": G.line.hair,
                 pathLength: 1,
                 class: "draw",
               })
             );
             // 月份刻度：每月第一周
+            const AX = MID + 146;
             [
               "1 月",
               "2 月",
@@ -2947,12 +2943,12 @@
               el(s, "line", {
                 x1: x(i),
                 x2: x(i),
-                y1: 296,
-                y2: 301,
+                y1: AX,
+                y2: AX + 5,
                 stroke: G.ink.quiet,
-                "stroke-width": G.line.grid,
+                "stroke-width": G.line.rung,
               });
-              txt(s, tick({ x: x(i) + 2, y: 311 }), t);
+              txt(s, unit({ x: x(i) + 2, y: AX + 15 }), t);
             });
             // 骑行份额：冬季最低、夏季最高
             [
@@ -2967,35 +2963,34 @@
                 y1: yt - 2,
                 y2: yt - 18,
                 stroke: G.ink.quiet,
-                "stroke-width": G.line.grid,
+                "stroke-width": G.line.floor,
               });
               const anchor = i < 3 ? "start" : "middle",
                 tx = i < 3 ? x(i) - 2 : x(i);
               txt(
                 s,
-                tick({
+                cat({
                   x: tx,
-                  y: yt - 22 - G.type.label * 1.25,
+                  y: yt - 22 - G.type.num * 1.3,
                   "text-anchor": anchor,
                 }),
                 `第 ${c.w} 周 ${t}`
               );
               txt(
                 s,
-                value({ x: tx, y: yt - 22, "text-anchor": anchor }),
+                num({ x: tx, y: yt - 22, "text-anchor": anchor }),
                 `${Math.round(c.share * 100)}%`
               );
             });
             txt(
               s,
-              label({
+              cat({
                 x: x(hi.w - 1) + 60,
                 y: edges[hi.w - 1][4] + 20,
                 fill: G.ink.strong,
               }),
               "骑行"
             );
-            // 春节
             // 春节：标注放在河道最低处之下，引线从当周下岸拉下来
             const f = weeks[FEST - 1],
               fb = edges[FEST - 1][0],
@@ -3006,12 +3001,12 @@
               y1: fb + 2,
               y2: floor,
               stroke: G.ink.quiet,
-              "stroke-width": G.line.grid,
+              "stroke-width": G.line.floor,
             });
-            txt(s, tick({ x: x(FEST - 1) + 4, y: floor + 3 }), "春节当周");
+            txt(s, cat({ x: x(FEST - 1) + 4, y: floor + 3 }), "春节当周");
             txt(
               s,
-              value({ x: x(FEST - 1) + 4, y: floor + 3 + G.type.label * 1.25 }),
+              num({ x: x(FEST - 1) + 4, y: floor + 3 + G.type.num * 1.3 }),
               `${fmt(f.total)} 万 · 平时的 ${Math.round((f.total / usual) * 100)}%`
             );
             weeks.forEach((c, i) => {
@@ -3019,7 +3014,7 @@
                 x: x(i) - 7,
                 y: 30,
                 width: 14,
-                height: 258,
+                height: 262,
                 fill: "none",
                 "pointer-events": "all",
                 class: "hit",
@@ -3031,17 +3026,24 @@
                   ` · 骑行占 ${Math.round(c.share * 100)}%`
               );
             });
+            txt(
+              s,
+              unit({ x: X0, y: AX + 38 }),
+              "一列 = 一周 · 2025 年第 1–52 周 · 读数单位：万人次"
+            );
           });
         })();
 
-        // ════ F17 · Candlestick ════
+        // ════ J17 · K 线图 ════
         (() => {
           // K 线：一根 = 一个交易日。实体从开盘价画到收盘价，收涨空心、收跌实心；
           // 上下影线从实体伸到当日最高价与最低价。纵轴是价格、线性，只铺当期区间，K 线读的是相对涨跌不是柱高，
           // 所以不从零起；价格刻度写在右侧。OHLC 由逐日涨跌幅推出，并保证最高不低于开收、最低不高于开收。
           // 标题所指的止跌那一根只是 30 根里的一根，几何上不突出，实体、影线与标注上主角色。
           // 30 根静态即可，每根 hover 出日期与四个价。
-          const { G, jit, tick, value, label } = showMeChart;
+          // 2026-12 规格例外：30 根只标了止跌那根的最低价，右侧价格轴与网格保留，刻度字降到单位行一档。
+          // 空心 / 实心是收涨 / 收跌的二值明度，影线与实体长度是价格，所以整张图不加抖动。
+          const { G, num, cat, unit } = showMeChart;
           // 逐日收盘涨跌幅（%）：前 12 天缓涨，第 13–18 天连跌六天，第 19 天止跌，之后回升
           const RET = [
             0.6, -0.3, 0.9, 0.4, -0.5, 1.1, 0.3, -0.2, 0.8, 0.5, -0.4, 0.7,
@@ -3071,10 +3073,10 @@
           const run = bars.slice(TURN - 6, TURN),
             drop = (run.at(-1).c / bars[TURN - 7].c - 1) * 100;
           reveal($("candles"), (s) => {
-            const X0 = 18,
-              X1 = 350,
-              TOP = 40,
-              BOT = 230,
+            const X0 = 24,
+              X1 = 344,
+              TOP = 52,
+              BOT = 244,
               P0 = 920,
               P1 = 1060;
             const slot = (X1 - X0) / bars.length,
@@ -3087,12 +3089,12 @@
                 y1: y(p),
                 y2: y(p),
                 stroke: G.ink.guide,
-                "stroke-width": G.line.grid,
+                "stroke-width": G.line.floor,
                 "stroke-dasharray": "1 3",
               });
-              txt(s, tick({ x: X1 + 8, y: y(p) + 2.2 }), fmt(p));
+              txt(s, unit({ x: X1 + 8, y: y(p) + 2.2 }), fmt(p));
             }
-            txt(s, tick({ x: X1 + 8, y: TOP - 14 }), "点");
+            txt(s, unit({ x: X1 + 8, y: TOP - 14 }), "点");
             bars.forEach((b, i) => {
               const up = b.c >= b.o,
                 star = i === TURN,
@@ -3104,7 +3106,7 @@
                 y1: y(b.h),
                 y2: y(b.l),
                 stroke: ink,
-                "stroke-width": star ? G.line.heroData : G.line.data,
+                "stroke-width": G.line.rung,
               });
               el(g, "rect", {
                 x: x(i) - slot * 0.3,
@@ -3113,7 +3115,7 @@
                 height: Math.max(Math.abs(y(b.o) - y(b.c)), 0.8),
                 fill: up ? "var(--color-card)" : ink,
                 stroke: ink,
-                "stroke-width": star ? G.line.heroData : G.line.data,
+                "stroke-width": G.line.rung,
               });
               const hit = el(s, "rect", {
                 x: x(i) - slot / 2,
@@ -3131,7 +3133,7 @@
               if (i % 5 === 0)
                 txt(
                   s,
-                  tick({ x: x(i), y: BOT + 16, "text-anchor": "middle" }),
+                  unit({ x: x(i), y: BOT + 16, "text-anchor": "middle" }),
                   `${b.m}/${b.d}`
                 );
             });
@@ -3141,7 +3143,7 @@
               y1: BOT,
               y2: BOT,
               stroke: G.ink.quiet,
-              "stroke-width": G.line.base,
+              "stroke-width": G.line.hair,
             });
             // 连跌六天：上方一道括线
             const top = Math.max(...run.map((b) => b.h)),
@@ -3152,21 +3154,35 @@
               d: `M${bx0} ${by + 4}V${by}H${bx1}V${by + 4}`,
               fill: "none",
               stroke: G.ink.quiet,
-              "stroke-width": G.line.base,
+              "stroke-width": G.line.hair,
             });
-            txt(
+            const dt = txt(
               s,
-              tick({ x: (bx0 + bx1) / 2, y: by - 5, "text-anchor": "middle" }),
-              `连跌 6 天 −${fmt(-drop, 1)}%`
+              cat({ x: (bx0 + bx1) / 2, y: by - 5, "text-anchor": "middle" }),
+              "连跌 6 天 "
             );
-            // 止跌那根：下影线旁标注
+            el(dt, "tspan", {
+              "font-weight": 600,
+              fill: G.ink.strong,
+              style: "font-family:var(--font-mono)",
+            }).textContent = `−${fmt(-drop, 1)}%`;
+            // 止跌那根：下影线旁标注，两行拉开一行半字高，不叠；第二行停在底线之上，两行都描纸色边遮住网格
             const t = bars[TURN];
             txt(
               s,
-              value({ x: x(TURN) + 7, y: y(t.l) + 3 }, true),
+              num({ x: x(TURN) + 7, y: y(t.l) - 2, style: halo }, true),
               `最低 ${fmt(t.l, 1)}`
             );
-            txt(s, tick({ x: x(TURN) + 7, y: y(t.l) + 13 }), "收盘拉回，止跌");
+            txt(
+              s,
+              cat({
+                x: x(TURN) + 7,
+                y: y(t.l) - 2 + G.type.num * 1.4,
+                style: halo,
+              }),
+              "收盘拉回，止跌"
+            );
+            txt(s, unit({ x: X0, y: BOT + 44 }), "一根 = 一个交易日");
           });
         })();
       })();

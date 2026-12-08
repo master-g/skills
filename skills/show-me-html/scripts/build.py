@@ -1548,12 +1548,12 @@ PROBE = """
       over.push('定尺卡溢出：内容 ' + s.scrollHeight + 'px > 卡高 ' + s.clientHeight + 'px，换更少的内容或另一张卡，不缩字号');
   });
   var sw = de.scrollWidth, cw = de.clientWidth;
-  // 字号下限（charts.md「文字」，viewBox 单位，半宽与通栏都是 9）：图只在滚入视野时才画，先强制全画，等入场定时器跑完再量
+  // 字号下限（charts.md「文字」，viewBox 单位，半宽与通栏都是 8）：图只在滚入视野时才画，先强制全画，等入场定时器跑完再量
   document.querySelectorAll('figure[data-chart] svg').forEach(function(s){ if (s._replay) s._replay(); });
   setTimeout(function(){
     var small = [];
     document.querySelectorAll('figure[data-chart]').forEach(function(f){
-      var floor = 9, min = Infinity;
+      var floor = 8, min = Infinity;
       f.querySelectorAll('svg text, svg tspan').forEach(function(t){
         if (t.textContent.trim()) min = Math.min(min, parseFloat(getComputedStyle(t).fontSize));
       });
@@ -1602,7 +1602,8 @@ PROBE = """
       });
     });
     // 没画窄版的数据图（charts.md「五件套外壳」）：通栏 800 宽的图在 500px 下约缩到 0.6 倍，9 号字只剩 5px 多。
-    // 判据同上（渲染后 < 8px），但只报 WARN：存量页面的通栏图普遍如此，由作者决定是否补窄版
+    // 判据比示意图松半档（渲染后 < 7.5px）：图内字下限是 8 个 viewBox 单位，半宽图在 1024px 下约缩到 0.96 倍、渲染 7.7px，
+    // 这是下限本身，不算缩坏。只报 WARN：存量页面的通栏图普遍如此，由作者决定是否补窄版
     var chartsmall = [];
     document.querySelectorAll('figure[data-chart] svg').forEach(function(s){
       if (s.closest('.diagram-wide, .diagram-narrow') || !s.getClientRects().length || !shown(s)) return;
@@ -1612,7 +1613,7 @@ PROBE = """
         if (!m || !t.textContent.trim()) return;
         min = Math.min(min, parseFloat(getComputedStyle(t).fontSize) * Math.hypot(m.a, m.b));
       });
-      if (min < 8) chartsmall.push(s.closest('figure').dataset.chart + (s.id ? '（#' + s.id + '）' : '')
+      if (min < 7.5) chartsmall.push(s.closest('figure').dataset.chart + (s.id ? '（#' + s.id + '）' : '')
         + ' 最小 ' + min.toFixed(1) + 'px');
     });
     // 文字对比度（visual-system.md「对比度」）：render_check 把页面固定在亮色主题下量，亮色是明度阶与主角色最差的一侧。
@@ -1923,7 +1924,7 @@ def render_check(page, widths=(500, 1024, 1280)):
             encoding="utf-8")
         # 一个 Chrome 依次跑完所有宽度（scripts/render.mjs）。PROBE 把结果写进 <title>；包回 --dump-dom 的样子，
         # 下面的正则与 unescape 原样沿用。读标题元素的文本而不是 document.title：后者会合并连续空格。
-        # reduced motion 下量末帧，与 gallery.py 的探针、--snap 一致：逐帧布局的图（如 G11 力导向图）
+        # reduced motion 下量末帧，与 gallery.py 的探针、--snap 一致：逐帧布局的图（如 K09 力导向图）
         # 在无头 Chrome 里不一定跑完，量到的是节点还在原点的中间状态
         title = "(document.querySelector('head > title') || {}).textContent || ''"
         results, err = run_jobs([{"url": probe.as_uri(), "width": w, "reduced": True, "eval": title}
@@ -1980,7 +1981,7 @@ def render_check(page, widths=(500, 1024, 1280)):
                              "按单位计数的图（刻度、珠子、点阵）把单位细一档，保持标记间距（charts.md「五件套外壳」）")
             chartsmall = htmllib.unescape(m.group("chartsmall").strip())
             if chartsmall:
-                notes.append(f"{cw}px 下数据图字号渲染后低于 8px：{chartsmall}。手机上读不清：按 diagrams.md「窄屏另画一版」"
+                notes.append(f"{cw}px 下数据图字号渲染后低于 7.5px：{chartsmall}。手机上读不清：按 diagrams.md「窄屏另画一版」"
                              "补一版窄图（.diagram-narrow，viewBox 宽 320–360），宽窄两版各自 reveal（charts.md「五件套外壳」）")
             for c in htmllib.unescape(m.group("clipped").strip()).split("；"):
                 if c and c not in clipped:

@@ -125,7 +125,7 @@ class BuildCliTests(unittest.TestCase):
     def test_chart_page_inlines_chart_runtime(self):
         page = self.copy_fixture()
         html = page.read_text(encoding="utf-8")
-        html = html.replace("</main>", '<section><figure class="fig" data-chart="F1"><div class="fig-box"><svg id="x" viewBox="0 0 4 4" role="img" aria-labelledby="x-t x-d"><title id="x-t">t</title><desc id="x-d">d</desc></svg></div></figure></section></main>')
+        html = html.replace("</main>", '<section><figure class="fig" data-chart="J01"><div class="fig-box"><svg id="x" viewBox="0 0 4 4" role="img" aria-labelledby="x-t x-d"><title id="x-t">t</title><desc id="x-d">d</desc></svg></div></figure></section></main>')
         page.write_text(html, encoding="utf-8")
 
         result = run_build(page)
@@ -135,7 +135,7 @@ class BuildCliTests(unittest.TestCase):
         self.assertIn('data-show-me="charts"', built)
         self.assertIn("window.showMeChart", built)
 
-    FIGURE = '<section><figure class="fig" data-chart="F1"><div class="fig-box"><svg id="x" viewBox="0 0 4 4" role="img" aria-labelledby="x-t x-d"><title id="x-t">t</title><desc id="x-d">d</desc></svg></div></figure></section>'
+    FIGURE = '<section><figure class="fig" data-chart="J01"><div class="fig-box"><svg id="x" viewBox="0 0 4 4" role="img" aria-labelledby="x-t x-d"><title id="x-t">t</title><desc id="x-d">d</desc></svg></div></figure></section>'
 
     def insert(self, page, snippet, before="</main>"):
         html = page.read_text(encoding="utf-8")
@@ -260,14 +260,14 @@ class BuildCliTests(unittest.TestCase):
 
     def chart_figure(self, chart):
         # 同页多张图的 id 各带前缀，否则会撞上重复 id 检查
-        return self.FIGURE.replace('data-chart="F1"', f'data-chart="{chart}"').replace('"x', f'"{chart}').replace(" x-", f" {chart}-")
+        return self.FIGURE.replace('data-chart="J01"', f'data-chart="{chart}"').replace('"x', f'"{chart}').replace(" x-", f" {chart}-")
 
     def test_legacy_license_notice_is_kept_verbatim(self):
         """此前交付的页面带着许可声明：重新构建不再增删它，也不再发许可 WARN。"""
         page = self.copy_fixture()
-        for chart in ("L1", "F3", "G22"):
+        for chart in ("E01", "J03", "K20"):
             self.insert(page, self.chart_figure(chart))
-        notice = "<!--SHOW-ME:LICENSE:BEGIN\n  本页图表 L1 改写自上游。\nSHOW-ME:LICENSE:END-->"
+        notice = "<!--SHOW-ME:LICENSE:BEGIN\n  本页图表 E01 改写自上游。\nSHOW-ME:LICENSE:END-->"
         page.write_text(page.read_text(encoding="utf-8").replace("</head>", notice + "\n</head>", 1), encoding="utf-8")
 
         result = run_build(page)
@@ -319,7 +319,7 @@ class BuildCliTests(unittest.TestCase):
     def test_markdown_export_keeps_figure_desc(self):
         """图的 <desc> 是数据摘要：在图的位置导出成一段（单位行之后、来源行之前）。宽窄两版只出正在显示的那版，隐藏标签页里的图照样出，和上一段相同的不重复出。"""
         page = self.copy_fixture()
-        figs = """<section><figure class="fig" data-chart="F1"><div class="fig-box">
+        figs = """<section><figure class="fig" data-chart="J01"><div class="fig-box">
           <div class="fig-head"><span class="fig-title">五月客流最高</span></div>
           <p class="fig-sub">单位：千人 · 2026 Q2</p>
           <svg id="d1" viewBox="0 0 400 120" role="img" aria-labelledby="d1-t d1-d"><title id="d1-t">月度客流</title>
@@ -402,7 +402,7 @@ class BuildCliTests(unittest.TestCase):
         """数据图滚入视口才画：--pdf 打印前要把首屏以外的图也画出来，不然 PDF 里是空框。"""
         def chart(cid, below):
             return ('<section>' + ('<div style="height: 3000px"></div>' if below else '')
-                    + '<figure class="fig" data-chart="F1"><div class="fig-box">'
+                    + '<figure class="fig" data-chart="J01"><div class="fig-box">'
                     f'<svg id="{cid}" viewBox="0 0 400 320" role="img" aria-labelledby="{cid}-t {cid}-d">'
                     f'<title id="{cid}-t">t</title><desc id="{cid}-d">d</desc></svg></div></figure></section>')
         script = ('<script>["top", "fold"].forEach(function (id) { showMeChart.reveal(document.getElementById(id), (s) =>'
@@ -586,14 +586,14 @@ class BuildCliTests(unittest.TestCase):
 
     @unittest.skipUnless(RENDERER, "需要本机 Chrome/Chromium 和 node")
     def test_render_check_flags_chart_text_below_font_floor(self):
-        """图内字号下限 9（viewBox 单位）：图滚入视野才画，探针要先强制画出来再量。"""
+        """图内字号下限 8（viewBox 单位）：图滚入视野才画，探针要先强制画出来再量。"""
         # 图放在首屏之外：reveal 不会自己画它
-        chart = """<section><div style="height: 3000px"></div><figure class="fig" data-chart="F1"><div class="fig-box">
+        chart = """<section><div style="height: 3000px"></div><figure class="fig" data-chart="J01"><div class="fig-box">
           <svg id="tiny" viewBox="0 0 400 320" role="img" aria-labelledby="tiny-t tiny-d"><title id="tiny-t">t</title>
           <desc id="tiny-d">d</desc></svg></div></figure></section>"""
         script = """<script>showMeChart.reveal(document.getElementById("tiny"), (s) =>
           showMeChart.txt(s, { x: 20, y: 40, "font-size": SIZE }, "label"));</script>"""
-        for size, flagged in (("8", True), ("9", False)):
+        for size, flagged in (("7", True), ("8", False)):
             with self.subTest(size=size):
                 page = self.copy_fixture()
                 html = page.read_text(encoding="utf-8")
@@ -601,13 +601,13 @@ class BuildCliTests(unittest.TestCase):
                     "<!--SHOW-ME:JS-->", "<!--SHOW-ME:JS-->" + script.replace("SIZE", size))
                 page.write_text(html, encoding="utf-8")
                 result = subprocess.run([sys.executable, str(BUILD), str(page)], text=True, capture_output=True, check=False)
-                self.assertEqual("字号低于下限：F1（#tiny） 最小 8 < 下限 9" in result.stdout, flagged, result.stdout)
+                self.assertEqual("字号低于下限：J01（#tiny） 最小 7 < 下限 8" in result.stdout, flagged, result.stdout)
                 self.assertEqual(result.returncode, 1 if flagged else 0, result.stdout)
 
     @unittest.skipUnless(RENDERER, "需要本机 Chrome/Chromium 和 node")
     def test_render_check_warns_on_text_outside_the_frame(self):
         """SVG 外的部分会被裁掉：文字越出图框报 WARN，构建不失败。"""
-        chart = """<section><figure class="fig" data-chart="F1"><div class="fig-box">
+        chart = """<section><figure class="fig" data-chart="J01"><div class="fig-box">
           <svg id="edge" viewBox="0 0 400 120" role="img" aria-labelledby="edge-t edge-d"><title id="edge-t">t</title>
           <desc id="edge-d">d</desc></svg></div></figure></section>"""
         script = """<script>showMeChart.reveal(document.getElementById("edge"), (s) =>
@@ -620,7 +620,7 @@ class BuildCliTests(unittest.TestCase):
                     "<!--SHOW-ME:JS-->", "<!--SHOW-ME:JS-->" + script.replace("X", x))
                 page.write_text(html, encoding="utf-8")
                 result = subprocess.run([sys.executable, str(BUILD), str(page)], text=True, capture_output=True, check=False)
-                self.assertEqual("文字越出图框，SVG 外的部分会被裁掉：F1（#edge）「越出图框的长标签」" in result.stdout,
+                self.assertEqual("文字越出图框，SVG 外的部分会被裁掉：J01（#edge）「越出图框的长标签」" in result.stdout,
                                  flagged, result.stdout)
                 self.assertEqual(result.returncode, 0, result.stdout)
 
@@ -645,8 +645,9 @@ class BuildCliTests(unittest.TestCase):
     @unittest.skipUnless(RENDERER, "需要本机 Chrome/Chromium 和 node")
     def test_render_check_flags_low_contrast_text(self):
         """来源行与图内刻度字在亮色主题下要 4.5:1；ink-45 只有 2.8–3.1:1（2026-10 实例：进房基线报告的来源行与刻度）。"""
-        markup = """<section><p class="src">来源 · 演示数据</p><figure class="fig" data-chart="F1"><div class="fig-box">
-          <svg id="dim" viewBox="0 0 400 120" role="img" aria-labelledby="dim-t dim-d"><title id="dim-t">t</title>
+        # viewBox 取整栏宽度，图按 1:1 显示：400 宽的图在整栏里放大 3 倍，9 号字成了 27px 的大字，只要 3:1
+        markup = """<section><p class="src">来源 · 演示数据</p><figure class="fig" data-chart="J01"><div class="fig-box">
+          <svg id="dim" viewBox="0 0 1200 120" role="img" aria-labelledby="dim-t dim-d"><title id="dim-t">t</title>
           <desc id="dim-d">d</desc></svg></div></figure></section>"""
         script = """<script>showMeChart.reveal(document.getElementById("dim"), (s) =>
           showMeChart.txt(s, showMeChart.tick({ x: 20, y: 40EXTRA }), "刻度 10"));</script>"""
@@ -660,7 +661,7 @@ class BuildCliTests(unittest.TestCase):
                     "</head>", f"<style>{style}</style></head>")
                 page.write_text(html, encoding="utf-8")
                 result = subprocess.run([sys.executable, str(BUILD), str(page)], text=True, capture_output=True, check=False)
-                for part in ("文字对比度不足", "p.src「来源 · 演示数据」", "F1（#dim）「刻度 10」"):
+                for part in ("文字对比度不足", "p.src「来源 · 演示数据」", "J01（#dim）「刻度 10」"):
                     self.assertEqual(part in result.stdout, flagged, result.stdout)
                 self.assertEqual(result.returncode, 1 if flagged else 0, result.stdout)
 
@@ -682,8 +683,8 @@ class BuildCliTests(unittest.TestCase):
 
     @unittest.skipUnless(RENDERER, "需要本机 Chrome/Chromium 和 node")
     def test_render_check_warns_when_a_chart_is_scaled_up(self):
-        """半宽卡的 400 宽 viewBox 单独占整栏会放大一倍多（2026-10 实例：F5 刻度行 2.3 倍，刻度间距 12px）。"""
-        fig = """<figure class="fig" data-chart="F5"><div class="fig-box"><svg id="ID" viewBox="0 0 400 200" role="img"
+        """半宽卡的 400 宽 viewBox 单独占整栏会放大一倍多（2026-10 实例：J05 刻度条形图 2.3 倍，刻度间距 12px）。"""
+        fig = """<figure class="fig" data-chart="J05"><div class="fig-box"><svg id="ID" viewBox="0 0 400 200" role="img"
           aria-labelledby="ID-t"><title id="ID-t">t</title></svg></div></figure>"""
         for layout, flagged in (("lone", True), ("pair", False)):
             with self.subTest(layout=layout):
@@ -699,7 +700,7 @@ class BuildCliTests(unittest.TestCase):
                 # 反例的两张图 id 是 left / right，只查 #solo 会让误报漏过去，所以先查有没有任何倍率 WARN
                 self.assertEqual("显示倍率" in result.stdout, flagged, result.stdout)
                 if flagged:
-                    self.assertIn("WARN   1280px 下图的显示倍率超出 0.8–1.5：F5（#solo）", result.stdout)
+                    self.assertIn("WARN   1280px 下图的显示倍率超出 0.8–1.5：J05（#solo）", result.stdout)
                 self.assertEqual(result.returncode, 0, result.stdout)
 
     @unittest.skipUnless(RENDERER, "需要本机 Chrome/Chromium 和 node")
@@ -730,14 +731,14 @@ class BuildCliTests(unittest.TestCase):
             with self.subTest(variant=label):
                 page = self.copy_fixture()
                 html = page.read_text(encoding="utf-8").replace(
-                    "</main>", f'<section><figure class="fig wide" data-chart="L11"><div class="fig-box">{svgs}</div></figure></section></main>'
+                    "</main>", f'<section><figure class="fig wide" data-chart="E11"><div class="fig-box">{svgs}</div></figure></section></main>'
                 ).replace("<!--SHOW-ME:JS-->", "<!--SHOW-ME:JS-->" + script.replace('"IDS"', ids))
                 page.write_text(html, encoding="utf-8")
                 result = subprocess.run([sys.executable, str(BUILD), str(page)], text=True, capture_output=True, check=False)
                 self.assertEqual(result.returncode, 0, result.stdout)
-                self.assertEqual("500px 下数据图字号渲染后低于 8px：L11（#solo）" in result.stdout,
+                self.assertEqual("500px 下数据图字号渲染后低于 7.5px：E11（#solo）" in result.stdout,
                                  label == "wide-only", result.stdout)
-                self.assertNotIn("数据图字号渲染后低于 8px：L11（#n）", result.stdout)
+                self.assertNotIn("数据图字号渲染后低于 7.5px：E11（#n）", result.stdout)
 
     def test_duplicate_svg_ids_fail(self):
         """宽窄两版共用 marker id 时，窄版的 url(#…) 会指到隐藏的宽版里。"""

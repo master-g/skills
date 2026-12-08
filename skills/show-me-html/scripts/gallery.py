@@ -4,7 +4,7 @@
   python3 scripts/gallery.py [--out DIR] [--shots] [--no-render]
 
 总览页按家族分节（基础型 → 编辑型 → 快读型 → 交互大图），页首是编号索引；
-每张 figure 的 id 是 fig-编号：all-charts.html#fig-L5 直达，?only=L5,F1 只看这几张（?only=* 全部单列）。
+每张 figure 的 id 是 fig-编号：all-charts.html#fig-E05 直达，?only=E05,J01 只看这几张（?only=* 全部单列）。
 --shots 再用无头 Chrome 给每张图在 light / dark 下各截一张 PNG，并写 index.md：
 编号、标题、单位行、图注、截图路径与探针结果（空图、控制台报错、字号下限）。
 agent 没有交互浏览器，读 index.md 与 PNG 完成眼检；hover / 钉住等交互仍要真实浏览器。
@@ -29,8 +29,8 @@ FAMILIES = (
     ("glance", "快读型 · Glance"),
     ("big", "交互大图 · Big"),
 )
-# 字号下限（viewBox 单位），见 charts.md「文字」：图内任何文字不小于 9，半宽与通栏相同
-MIN_FONT = {"half": 9, "wide": 9}
+# 字号下限（viewBox 单位），见 charts.md「文字」：图内任何文字不小于 8，半宽与通栏相同
+MIN_FONT = {"half": 8, "wide": 8}
 # 单看模式的截图宽度：通栏按版心宽，半宽卡按双栏里的一格；无头 Chrome 窗口最窄 500px
 SHOT_W = {"wide": 1000, "half": 500}
 PAD = 12
@@ -66,7 +66,7 @@ ONLY_CSS = f"""
 """
 ONLY_JS = """
     <script>
-      /* ?only=L5,F1 只看这几张；?only=* 全部单列 */
+      /* ?only=E05,J01 只看这几张；?only=* 全部单列 */
       (function () {
         var q = new URLSearchParams(location.search).get("only");
         if (!q) return;
@@ -108,7 +108,7 @@ def compose():
     sections, scripts, index, total = [], [], [], 0
     for key, name in FAMILIES:
         lede, figs, script = section_parts((GALLERY / f"{key}.html").read_text(encoding="utf-8"))
-        # id 带 fig- 前缀：#F10 这类锚点会被 build.py 的写死颜色检查当成色值
+        # id 带 fig- 前缀：#E05、#D01 这类锚点会被 build.py 的写死颜色检查当成色值
         figs = re.sub(r'<figure class="([^"]*)" data-chart="([A-Z]\d+)"', r'<figure id="fig-\2" class="\1" data-chart="\2"', figs)
         ids = re.findall(r'<figure id="fig-([A-Z]\d+)"', figs)
         if len(ids) != figs.count("<figure"):
@@ -132,7 +132,7 @@ def compose():
             四个 gallery 页拼成的一页，按家族排列；版本 <code>{git_label()}</code>，生成于 {when}。
           </p>
           <p>
-            编号直达：<code>all-charts.html#fig-L5</code>；只看几张：<code>?only=L5,F1</code>。主题在右上角切换，
+            编号直达：<code>all-charts.html#fig-E05</code>；只看几张：<code>?only=E05,J01</code>。主题在右上角切换，
             动态图型滚入才播放、卡片右上角可重播。代码在 <code>assets/gallery/</code> 对应页的
             <code>// ════ 编号 ════</code> 块，这一页由 <code>scripts/gallery.py</code> 生成，不要手改。
           </p>
