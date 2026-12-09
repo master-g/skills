@@ -1,0 +1,5 @@
+interface:
+  display_name: "better-writing"
+  short_description: "起草、修改或检查有论点的非虚构文章，按论点、结构、句子三层把关"
+policy:
+  allow_implicit_invocation: false
