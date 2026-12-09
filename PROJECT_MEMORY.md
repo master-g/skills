@@ -56,6 +56,7 @@
 - [2026-12-08] show-me-html 图表风格按 lieflat-charts 实测收敛（用户定）：图内字下限 8 且保持 AA、图卡标题 Plex Sans 粗体、隐形卡片保留红主角、编号 J/E/K/D；借鉴只走「测量→规格→没读过上游的执行者实现→独立性比对」，记录在 docs/research/2026-12-08-*.md
 - [2026-12-08] show-me-html slide-deck 用 1600×900 固定画布等比缩放加命名 `@page slide`（三种原型里只有它在任意窗口保持 16:9、PDF 页数等于幻灯片数）；PDF 只在用户要时出（用户定）
 - [2026-12-09] better-writing（原 writing，未提交过）定为用户触发：本机 writing-shape/beats/fragments 均为用户触发，humanizer 已占「修改文字」自动触发场景，「非虚构/说明」太宽会把议论文流程套到文档上（用户选定）
+- [2026-12-09] better-writing 检查入口 eval（shelf 趣味与美第 1 章，3 次）：入口一致，9 条结构问题 3/3 找到；分歧在连接词条目（1 次判「可」、2 次判「由此」）、通过标签、补法与候选论点；执行者都读了书的 NOTES，无无技能基线。稿件 /tmp/bw-eval/out
 - [2026-12-08] show-me-html 交互图的连线抖动写 `stroke-opacity`，不改 `opacity`：聚焦态 CSS 靠覆盖 `opacity` 做高亮，`.net-link.hot` 另用 `stroke-opacity: 1` 盖掉抖动
 - [2026-12-08] show-me-html 的 `test_cdp_signal_closes_chrome_and_removes_profile` 偶发失败（HEAD 同样，3 次约 1 次）：失败时有 Chrome 渲染子进程成孤儿留在 TMPDIR 的 profile 上；只在负载 80–160 下观察过，成因未证实，未修
 
@@ -76,8 +77,8 @@
 
 ## 上次会话
 
-- [2026-12-09] main，已提交未推送：未提交过的 skills/writing 改名 better-writing 并重写（按用户给的材料分三个入口、清单作唯一完成标准、加中文句子检查组、删来源表与「写作即思考」节，中文组例句已对照余光中原文），加 agents/openai.yaml 与 README 行；prettier、make check 通过，已 make install；未实跑技能
+- [2026-12-09] main，better-writing 已提交推送；之后用 shelf 第 1 章跑检查入口 3 次，只改三次运行结果有分歧的三处 SKILL.md（读者先查项目说明文件、检查入口附反向提纲、连接词条目改写），修订版未实跑；make check 通过、已 make install，已提交并推送
 
 ## 下次运行
 
-- [2026-12-09] better-writing 用三个入口各实跑一次（主题、初稿、成稿检查），看入口判断与交付物是否稳定；推送须用户要求。此前待办仍在：Codex 新会话确认用户触发技能不出现在列表、/delusional-prompting 实跑、disco-elysium-narrative「对齐」分支与 Herdr App 实测、show-me-html 同数据新旧图盲选、通栏图窄屏版、slide 两图页图内字偏小、定时驱动图在 slide 与非 Chrome 浏览器的行为
+- [2026-12-09] better-writing 修订版重跑检查入口看分歧是否收敛；初稿修改与主题起草两个入口仍未实跑，也缺不加技能的基线对照。此前待办仍在：Codex 新会话确认用户触发技能不出现在列表、/delusional-prompting 实跑、disco-elysium-narrative「对齐」分支与 Herdr App 实测、show-me-html 同数据新旧图盲选、通栏图窄屏版、slide 两图页图内字偏小、定时驱动图在 slide 与非 Chrome 浏览器的行为
