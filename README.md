@@ -42,7 +42,7 @@ npx skills add master-g/skills --skill '*' -g
 - `holy-shoot`: **DEPRECATED** — retired because the result was not good enough; no successor. Kept as `skills/deprecated/holy-shoot/ARCHIVE.md` for reference, without a discoverable SKILL.md entry. Previously installed copies are not removed automatically.
 - `makemake`: consolidate project commands into a documented Makefile.
 - `mdxcn-term`: draw mdxcn-style framed ASCII figures in the terminal, aligned for CJK labels (derived from MIT-licensed [mdxcn](https://github.com/keshav-exe/mdxcn)).
-- `office-hours`: explain one concept in a single session, calibrating to the user's level first when it is hard.
+- `office-hours`: **DEPRECATED** — retired because it was almost never invoked; no successor. Kept as `skills/deprecated/office-hours/ARCHIVE.md` for reference, without a discoverable SKILL.md entry. `make deprecate` removed the installed copy.
 - `send-to-obsidian`: capture and summarize material into an Obsidian inbox.
 - `sharpen`: **DEPRECATED** — superseded by `pstack:sharpen` from the pstack plugin. Kept as `skills/deprecated/sharpen/ARCHIVE.md` for reference, without a discoverable SKILL.md entry. `make deprecate` removed the installed copy.
 - `show-me-html`: create offline-readable HTML explanations using an owned editorial visual system.

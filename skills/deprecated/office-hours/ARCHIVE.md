@@ -1,9 +1,14 @@
 ---
 name: office-hours
-description: 一次会话讲透一个概念：先探底再讲，讲到你能自己复述为止。
+deprecated: true
+description: "DEPRECATED — 几乎没有调用过，已停用。原用途：一次会话讲透一个概念：先探底再讲，讲到你能自己复述为止。没有替代技能。"
 disable-model-invocation: true
 argument-hint: "想拾起哪个概念？"
 ---
+
+# office-hours (DEPRECATED)
+
+> **历史档案，不是活动技能入口。** 本文件改名后不再作为 SKILL.md 发现。没有替代技能。
 
 用户来上**答疑时间**（office hours）：一个概念，一次坐下讲完。全部过程在当前会话里发生，用户能用自己的话复述这个概念时结束。不建工作区、不写文件、不留作业，那些是 `/teach` 的事。
 

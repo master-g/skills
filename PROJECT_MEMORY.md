@@ -77,7 +77,7 @@
 
 ## 上次会话
 
-- [2026-12-09] main，better-writing 已提交推送；之后用 shelf 第 1 章跑检查入口 3 次，只改三次运行结果有分歧的三处 SKILL.md（读者先查项目说明文件、检查入口附反向提纲、连接词条目改写），修订版未实跑；make check 通过、已 make install，已提交并推送
+- [2026-12-09] main，按用户要求用 make deprecate 弃用 office-hours（几乎未调用，无替代），补完 ARCHIVE.md 与 README；本机 ~~/.claude、~~/.agents 下的副本已删；make check 通过，已提交未推送
 
 ## 下次运行
 
