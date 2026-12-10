@@ -17,13 +17,13 @@ fi
 
 # worker CLIs
 clis=()
-for c in pi claude codex grok; do
+for c in pi omp claude codex grok; do
   command -v "$c" >/dev/null 2>&1 && clis+=("$c")
 done
 outdated=""
 self_terminal=""
 if [ "$mux" = "herdr" ]; then
-  outdated="$(herdr integration status 2>/dev/null | grep -E '^(pi|claude|codex|grok): outdated' | cut -d: -f1 | paste -sd' ' -)"
+  outdated="$(herdr integration status 2>/dev/null | grep -E '^(pi|omp|claude|codex|grok): outdated' | cut -d: -f1 | paste -sd' ' -)"
 elif [ "$mux" = "herdr-app" ]; then
   self_terminal="$(hc get "$HC_TERMINAL_ID" --json 2>/dev/null)"
 fi
@@ -56,7 +56,7 @@ else:
 if stale:
     warnings.append(f"herdr integration outdated: {stale}(跑 herdr integration install 更新)")
 if not clis:
-    warnings.append("未发现任何 worker CLI(pi/claude/codex/grok)")
+    warnings.append("未发现任何 worker CLI(pi/omp/claude/codex/grok)")
 if kind != "named" and not pairs:
     warnings.append(f"pairs 为空:检查 {path}")
 print(json.dumps(dict(mux=mux, clis=clis.split(), pairs=pairs, pairsFile=path,

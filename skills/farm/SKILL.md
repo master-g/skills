@@ -99,7 +99,7 @@ brief 模板：
 
 ### 红线
 
-无头 worker 只允许 **pi**（用户调用本技能即接受 pi 无头改文件）。claude / codex / grok CLI 当 worker 只能在 Herdr 的可见窗格里跑（Herdr TUI 的 pane 或 Herdr App 的窗格），运行过程对用户可见。claude / grok 的审批弹窗在 pane 里由用户处理；codex 的审批交给它自己的自动审核，沙箱仍把写操作限在项目目录（参数见 [CLI 后端](references/cli-worker.md)），用户同意启动即接受由自动审核代为审批。宿主自带的原生子代理不是外部 CLI 进程，不受这条限制，按对应后端文件执行。
+无头 worker 只允许 **pi / omp**（用户调用本技能即接受 pi / omp 无头改文件）。claude / codex / grok CLI 当 worker 只能在 Herdr 的可见窗格里跑（Herdr TUI 的 pane 或 Herdr App 的窗格），运行过程对用户可见。claude / grok 的审批弹窗在 pane 里由用户处理；codex 的审批交给它自己的自动审核，沙箱仍把写操作限在项目目录（参数见 [CLI 后端](references/cli-worker.md)），用户同意启动即接受由自动审核代为审批。宿主自带的原生子代理不是外部 CLI 进程，不受这条限制，按对应后端文件执行。
 
 ## 4. 派发与等待
 

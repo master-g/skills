@@ -15,7 +15,7 @@ def entry_catalog(row, entry, harness):
             raise ValueError("缺少" + label)
     if entry == "native" or (entry, harness) == ("herdr-pane", "claude"):
         return row
-    cli_entries = {"herdr-pane": ("pi", "codex", "grok"), "headless": ("pi",)}
+    cli_entries = {"herdr-pane": ("pi", "omp", "codex", "grok"), "headless": ("pi", "omp")}
     if harness not in cli_entries.get(entry, ()):
         raise ValueError("不支持该运行位置")
     path = Path(".farm") / f"{harness}-catalog.json"
@@ -61,7 +61,7 @@ def candidates_for(row, args, source, input_type, excluded):
         if not sep or not backend or not fixed_model or (marker and not level):
             raise ValueError(f"固定映射格式错误：{source['worker']}")
         if backend != harness or (backend == "opencode" and entry != "native") or (
-                backend in ("pi", "codex", "grok") and entry == "native"):
+                backend in ("pi", "omp", "codex", "grok") and entry == "native"):
             raise ValueError(f"固定映射要求 {source['worker']} 对应的入口")
         if level and variant and variant != level:
             raise ValueError(f"固定档位 {level} 与所需档位 {variant} 冲突")
@@ -72,12 +72,13 @@ def candidates_for(row, args, source, input_type, excluded):
     models = catalog["models"]
     if fixed_model:
         ids = {model["id"] for model in models}
-        if fixed_model not in ids and harness == "pi" and "/" not in fixed_model:
+        if fixed_model not in ids and harness in ("pi", "omp") and "/" not in fixed_model:
             matches = [mid for mid in ids if mid.rpartition("/")[2] == fixed_model]
             if not matches:
                 matches = [mid for mid in ids if fixed_model.casefold() in mid.casefold()]
             if len(matches) > 1:
-                raise ValueError(f"Pi 固定简称 {fixed_model} 匹配多个模型：{', '.join(sorted(matches))}")
+                label = "Pi" if harness == "pi" else "OMP"
+                raise ValueError(f"{label} 固定简称 {fixed_model} 匹配多个模型：{', '.join(sorted(matches))}")
             if matches:
                 fixed_model = matches[0]
         if fixed_model not in ids:

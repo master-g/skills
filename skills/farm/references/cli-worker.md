@@ -1,15 +1,15 @@
 # CLI 后端：worker CLI 进程
 
-适用于该 brief 选中 CLI 入口的情况。worker 是 pi / claude / codex / grok 的 CLI 进程,跑在 Herdr 的可见窗格里(Herdr TUI 的 pane 或 Herdr App 的窗格,计划入口都叫 `herdr-pane`)或无头运行。SKILL.md「红线」决定哪个 CLI 能用哪种方式。确认计划中的 harness 决定使用哪个 CLI。
+适用于该 brief 选中 CLI 入口的情况。worker 是 pi / omp / claude / codex / grok 的 CLI 进程,跑在 Herdr 的可见窗格里(Herdr TUI 的 pane 或 Herdr App 的窗格,计划入口都叫 `herdr-pane`)或无头运行。SKILL.md「红线」决定哪个 CLI 能用哪种方式。确认计划中的 harness 决定使用哪个 CLI。
 
 SKILL.md 四个动作在本后端的对应:
 
-| 动作     | Herdr TUI pane                                                     | Herdr App 窗格（见「Herdr App」）         | headless（仅 Pi）                                             |
-| -------- | ------------------------------------------------------------------ | ----------------------------------------- | ------------------------------------------------------------- |
-| 启动     | `herdr agent start` + `herdr agent prompt`                         | `hc run --bg` + `hc send --wait`          | `headless.sh run`                                             |
-| 完成信号 | `agent prompt --wait` 返回且状态为 idle/done（见「等待」）         | `hc wait <t>` 返回 idle/done              | `headless.sh wait` 返回 `done`                                |
-| 取现场   | `herdr agent read <pane-id> --source recent-unwrapped --lines 120` | `hc read --lines 120 <t>`                 | `.farm/<task>.log`                                            |
-| 修正     | 对同一 agent 再 `agent prompt`                                     | 对同一终端 `hc send --wait`，再 `hc wait` | 修正追加进 brief,清标记后 `headless.sh run <task> <model> -c` |
+| 动作     | Herdr TUI pane                                                     | Herdr App 窗格（见「Herdr App」）         | headless（仅 Pi / OMP）                                                                           |
+| -------- | ------------------------------------------------------------------ | ----------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| 启动     | `herdr agent start` + `herdr agent prompt`                         | `hc run --bg` + `hc send --wait`          | `headless.sh run`                                                                                 |
+| 完成信号 | `agent prompt --wait` 返回且状态为 idle/done（见「等待」）         | `hc wait <t>` 返回 idle/done              | `headless.sh wait` 返回 `done`                                                                    |
+| 取现场   | `herdr agent read <pane-id> --source recent-unwrapped --lines 120` | `hc read --lines 120 <t>`                 | `.farm/<task>.log`                                                                                |
+| 修正     | 对同一 agent 再 `agent prompt`                                     | 对同一终端 `hc send --wait`，再 `hc wait` | 修正追加进 brief,清标记后 `headless.sh run [--harness omp] [--thinking <档位>] <task> <model> -c` |
 
 ## Preflight
 
@@ -29,14 +29,14 @@ SKILL.md「确认屏」里每个 worker 的运行位置写成:cli:model、无头
 
 按每份已确认计划的 `entry` 选择启动、等待、取现场和修正的方式。文本和截图使用同一规则。若入口不可用，重新展示受影响的计划并确认。
 
-| 计划入口         | 环境                          | 启动                                                                                                         |
-| ---------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `herdr-pane`     | Herdr TUI                     | 按「herdr pane 复用」取得 pane_id，再运行 `herdr agent prompt <pane-id> "<prompt>" --wait --timeout 1800000` |
-| `herdr-pane`     | Herdr App                     | 按「Herdr App」启动并发送 prompt                                                                             |
-| `headless`（Pi） | tmux                          | `tmux new-window -d -c "$PWD" -n farm-<task> "sh '<skill>/headless.sh' run <task> <model>"`                  |
-| `headless`（Pi） | Herdr TUI、Herdr App 或无 mux | `nohup sh '<skill>/headless.sh' run <task> <model> >/dev/null 2>&1 &`                                        |
+| 计划入口               | 环境                          | 启动                                                                                                                            |
+| ---------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `herdr-pane`           | Herdr TUI                     | 按「herdr pane 复用」取得 pane_id，再运行 `herdr agent prompt <pane-id> "<prompt>" --wait --timeout 1800000`                    |
+| `herdr-pane`           | Herdr App                     | 按「Herdr App」启动并发送 prompt                                                                                                |
+| `headless`（Pi / OMP） | tmux                          | `tmux new-window -d -c "$PWD" -n farm-<task> "sh '<skill>/headless.sh' run [--harness omp] [--thinking <档位>] <task> <model>"` |
+| `headless`（Pi / OMP） | Herdr TUI、Herdr App 或无 mux | `nohup sh '<skill>/headless.sh' run [--harness omp] [--thinking <档位>] <task> <model> >/dev/null 2>&1 &`                       |
 
-**无头派发**一律经本技能目录的 `headless.sh` 启动(`<skill>` 为其绝对路径)。启动命令只由纯单词和单引号组成,fish/zsh/bash 都能解析;退出码、日志、pid 和 pi 的进程组 id 由脚本在 sh 里写入 `.farm/<task>.{exit,log,pid,pgid}`,手写 `; echo DONE_$?` 之类的 shell 哨兵在 fish 里会让整行不执行。每次派发前先 `rm -f .farm/<task>.pid .farm/<task>.exit .farm/<task>.pgid` 清掉上一轮标记。要提前结束无头 worker,运行 `sh '<skill>/headless.sh' stop <task>`:它结束 pi 和它派生的全部进程(先 TERM,10 秒后仍在就 KILL),打印 `stopped` 或 `killed`;任务已结束时打印 `not-running`。
+**无头派发**一律经本技能目录的 `headless.sh` 启动(`<skill>` 为其绝对路径，harness 为 `omp` 时传 `--harness omp`，指定档位时传 `--thinking <档位>`；省略 `--harness` 默认 `pi`)。启动命令只由纯单词和单引号组成,fish/zsh/bash 都能解析;退出码、日志、pid 和 worker 的进程组 id 由脚本在 sh 里写入 `.farm/<task>.{exit,log,pid,pgid}`,手写 `; echo DONE_$?` 之类的 shell 哨兵在 fish 里会让整行不执行。每次派发前先 `rm -f .farm/<task>.pid .farm/<task>.exit .farm/<task>.pgid` 清掉上一轮标记。要提前结束无头 worker,运行 `sh '<skill>/headless.sh' stop <task>`:它结束 worker 和它派生的全部进程(先 TERM,10 秒后仍在就 KILL),打印 `stopped` 或 `killed`;任务已结束时打印 `not-running`。
 
 **herdr pane 复用**(Herdr TUI;Herdr App 见「Herdr App」。单 worker 时一个 farm 会话只维护一个 worker pane;池见下文「池」):
 
@@ -49,22 +49,23 @@ Grok 启动时使用计划中的完整 ID，每次启动须取得用户对本次
 
 worker CLI 通用斜杠命令(用 `agent prompt` 发送,等价于用户在 pane 里输入):
 
-| 动作              | pi         | claude     | codex      |
-| ----------------- | ---------- | ---------- | ---------- |
-| 清空上下文/新会话 | `/new`     | `/clear`   | `/new`     |
-| 压缩上下文        | `/compact` | `/compact` | `/compact` |
-| 退出              | `/exit`    | `/exit`    | `/exit`    |
+| 动作              | pi         | omp        | claude     | codex      |
+| ----------------- | ---------- | ---------- | ---------- | ---------- |
+| 清空上下文/新会话 | `/new`     | `/new`     | `/clear`   | `/new`     |
+| 压缩上下文        | `/compact` | `/compact` | `/compact` | `/compact` |
+| 退出              | `/exit`    | `/exit`    | `/exit`    | `/exit`    |
 
 修正轮次上下文太长时,先发 `/compact` 再发修正 brief,不用重开 pane。
 
-modelflag 见下表。计划的 variant 为空时省略档位参数；指定档位时按计划中已核实的 variant_input 传入该值（如通过模型引用传档位，合并到 modelflag）。启动和重启用同一规则。
+modelflag 见下表。计划的 variant 为空时省略档位参数；指定档位时按计划中已核实的 variant_input 传入该值（如 `omp` 用 `--thinking <档位>`，或通过模型引用传档位并合并到 modelflag）。启动和重启用同一规则。
 
-| cli    | herdr pane                    | 无头               |
-| ------ | ----------------------------- | ------------------ |
-| pi     | `--model <model>`             | `headless.sh` 内置 |
-| claude | `--model <model>`             | 禁用(见红线)       |
-| grok   | `-m <model>`                  | 禁用(见红线)       |
-| codex  | `-m <model> --approve-for-me` | 禁用(见红线)       |
+| cli    | herdr pane                    | 无头                                                 |
+| ------ | ----------------------------- | ---------------------------------------------------- |
+| pi     | `--model <model>`             | `headless.sh` 内置                                   |
+| omp    | `--model <model>`             | `headless.sh run --harness omp`（支持 `--thinking`） |
+| claude | `--model <model>`             | 禁用(见红线)                                         |
+| grok   | `-m <model>`                  | 禁用(见红线)                                         |
+| codex  | `-m <model> --approve-for-me` | 禁用(见红线)                                         |
 
 `herdr agent start` 返回 `agent_not_ready`:用 `herdr agent get <name>` 查看,通常是登录或 trust 提示,报告用户处理。
 
@@ -92,7 +93,7 @@ worker 结束(Herdr App 见「Herdr App」第 4 步;herdr:`agent prompt` 返回�
 | `done <code>`(退出码 0)                | worker 已退出,进入门禁                                                                                                                                                                 |
 | `running`(2)                           | 再调一次;累计超过 30 分钟仍 running → 读 `.farm/<task>.log` 尾部,向用户报告并问是否继续等;用户决定不再等 → `sh '<skill>/headless.sh' stop <task>`,该任务按门禁的升级处理,附上 log 尾部 |
 | `not-started`(3)                       | 15 秒内脚本没写 pid,启动命令从未执行:查 tmux 窗口 / 后台命令输出 / pane 内容找原因,修正后重发(pane 里重发前先 `herdr pane send-keys <pane> ctrl+c` 清掉提示符残留),不计入修正轮次      |
-| `dead`(4)                              | 外层 sh 消失且没写退出码(被 KILL 或崩溃),pi 可能还在运行:先 `sh '<skill>/headless.sh' stop <task>` 结束残留进程,再读 log,按门禁的「报告缺失」处理                                      |
+| `dead`(4)                              | 外层 sh 消失且没写退出码(被 KILL 或崩溃),worker 可能还在运行:先 `sh '<skill>/headless.sh' stop <task>` 结束残留进程,再读 log,按门禁的「报告缺失」处理                                  |
 
 ## 收尾
 
@@ -115,6 +116,6 @@ k ≥ 2 时在 [worker 池](pool.md) 之上补充本后端的做法。子任务 
 
 单个 worker 累计运行超过 30 分钟的处理同「等待」。
 
-修正:无头修正不带 `-c`。同一目录里跑过多个 pi,`-c` 接上的“上一个会话”不一定是这个子任务的。修正内容已追加进子 brief,新会话读 brief 即可。
+修正:无头修正不带 `-c`。同一目录里跑过多个 pi / omp,`-c` 接上的“上一个会话”不一定是这个子任务的。修正内容已追加进子 brief,新会话读 brief 即可。
 
 集成门禁通过后，按「收尾」处理本次使用的 worker pane。

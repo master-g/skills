@@ -1,4 +1,4 @@
-"""在派发项目中生成 Pi CLI 的模型清单。"""
+"""在派发项目中生成各 worker CLI 的模型清单。"""
 from datetime import datetime, timezone
 import argparse
 import json
@@ -34,6 +34,30 @@ def list_models(binary):
     return models
 
 
+def list_omp_models(binary):
+    result = subprocess.run([binary, "models", "--json"], capture_output=True,
+                            text=True, timeout=30, check=True)
+    data = json.loads(result.stdout)
+    if not isinstance(data, dict) or not isinstance(data.get("models"), list):
+        raise ValueError("OMP 目录格式错误")
+    models = []
+    for item in data["models"]:
+        if item.get("kind") not in (None, "chat"):
+            continue
+        model_id = item.get("selector") or f"{item['provider']}/{item['id']}"
+        levels = item.get("thinking")
+        modalities = item.get("input")
+        reasoning = item.get("reasoning")
+        thinking_supported = (reasoning if isinstance(reasoning, bool)
+                              else (bool(levels) if isinstance(levels, list) else None))
+        models.append({"id": model_id,
+                       "thinking_supported": thinking_supported,
+                       "thinking_levels": list(levels) if isinstance(levels, list) else None,
+                       "text": "text" in modalities if isinstance(modalities, list) else None,
+                       "images": "image" in modalities if isinstance(modalities, list) else None})
+    return models
+
+
 def cached_models(harness, cache):
     data = json.loads(cache.read_text())
     models = []
@@ -63,9 +87,10 @@ def discover(harness):
     binary = shutil.which(harness)
     base = os.environ.get(harness.upper() + "_HOME") or Path.home() / ("." + harness)
     cache = Path(base) / "models_cache.json"
-    catalog = {"entry": "headless" if harness == "pi" else "herdr-pane",
+    source = {"pi": "pi --list-models", "omp": "omp models --json"}.get(harness, str(cache))
+    catalog = {"entry": "headless" if harness in ("pi", "omp") else "herdr-pane",
                "harness": harness, "binary": binary,
-               "source": "pi --list-models" if harness == "pi" else str(cache),
+               "source": source,
                "scope": str(Path.cwd()), "observed_at": datetime.now(timezone.utc).isoformat(),
                "models": []}
     try:
@@ -73,6 +98,8 @@ def discover(harness):
             raise ValueError("PATH 中未找到 " + harness)
         if harness == "pi":
             catalog["models"] = list_models(binary)
+        elif harness == "omp":
+            catalog["models"] = list_omp_models(binary)
         else:
             catalog["models"], catalog["fetched_at"] = cached_models(harness, cache)
         catalog["delivery"] = {"text": {"method": "读取 brief", "source": "farm brief 协议"},
@@ -97,9 +124,9 @@ def discover(harness):
 
 def main():
     parser = argparse.ArgumentParser(description="检查当前项目可见的模型目录")
-    parser.add_argument("--harness", choices=["pi", "codex", "grok"])
+    parser.add_argument("--harness", choices=["pi", "omp", "codex", "grok"])
     args = parser.parse_args()
-    names = [args.harness] if args.harness else ["pi", "codex", "grok"]
+    names = [args.harness] if args.harness else ["pi", "omp", "codex", "grok"]
     catalogs = [discover(name) for name in names]
     print(json.dumps(catalogs[0] if args.harness else catalogs, ensure_ascii=False, indent=2))
     return 0 if any(catalog["models"] for catalog in catalogs) else 1

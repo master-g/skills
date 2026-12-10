@@ -77,7 +77,7 @@
 
 ## 上次会话
 
-- [2026-12-09] main，按用户要求用 make deprecate 弃用 office-hours（几乎未调用，无替代），补完 ARCHIVE.md 与 README；本机 ~~/.claude、~~/.agents 下的副本已删；make check 通过，已提交未推送
+- [2026-12-10] main，为 farm 与 setup-farm 新增 omp 支持（与 pi 并存，允许 headless 和 Herdr 可见窗格），补测并通过 test_subagent/test_text_plan（10/10）与 make check，已同步本机技能安装与 herdr omp 集成并清理本机 jcode；已提交并推送
 
 ## 下次运行
 

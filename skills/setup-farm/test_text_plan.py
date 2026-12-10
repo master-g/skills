@@ -17,6 +17,7 @@ class TextPlan(unittest.TestCase):
         self.project = Path(temp.name).resolve()
         self.env = {"HOME": str(self.project), "FARM_PAIRS": ""}
         self.pi = self.project / "pi"
+        self.omp = self.project / "omp"
         self.brief = self.project / ".farm/edit-brief.md"
         self.brief.parent.mkdir()
         self.brief.write_text("# 修改标题\n\n## 目标\n更新标题\n\n## 背景与相关文件\nREADME.md\n\n## 边界\n只改标题\n\n## 验收命令\nhead -1 README.md\n\n## 报告\n写入 .farm/edit-report.md\n\n## 停止条件\n超出范围时停止\n")
@@ -37,6 +38,15 @@ class TextPlan(unittest.TestCase):
     def install_pi(self, command):
         self.pi.write_text('#!/bin/sh\n[ "$*" = "--list-models" ] || exit 64\n' + command)
         self.pi.chmod(0o755)
+
+    def install_omp(self, payload):
+        if isinstance(payload, str):
+            body = payload
+        else:
+            escaped = json.dumps(payload).replace("'", "'\\''")
+            body = f"printf '%s\\n' '{escaped}'\n"
+        self.omp.write_text('#!/bin/sh\n[ "$*" = "models --json" ] || exit 64\n' + body)
+        self.omp.chmod(0o755)
 
     def test_refresh_replaces_previous_candidates_with_diagnostic(self):
         for command, message in [(None, "未找到 pi"), ("exit 17", "17"),
@@ -75,8 +85,9 @@ class TextPlan(unittest.TestCase):
         result = self.run_entry("setup-farm/discover.py")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("fixture-secret", result.stdout)
-        pi, codex, grok = json.loads(result.stdout)
+        pi, omp, codex, grok = json.loads(result.stdout)
         self.assertIn("error", pi)
+        self.assertIn("error", omp)
         for catalog in (codex, grok):
             self.assertEqual([m["id"] for m in catalog["models"]], ["visible"])
             model = catalog["models"][0]
@@ -368,6 +379,87 @@ class TextPlan(unittest.TestCase):
         self.assertEqual(plan["model"], "demo/text")
         self.assertEqual(plan["thinking"], "Pi 默认")
         self.assertEqual(plan["reason"], "可完成标题修改")
+
+    def test_omp_discovery_planning_preflight_and_headless(self):
+        self.install_omp({
+            "models": [
+                {"provider": "openai-codex", "kind": "chat", "id": "gpt-6.1-sol",
+                 "selector": "openai-codex/gpt-6.1-sol", "reasoning": True,
+                 "thinking": ["low", "high", "max"], "input": ["text", "image"]},
+                {"provider": "zhipu-coding-plan", "kind": "chat", "id": "glm-5.4",
+                 "selector": "zhipu-coding-plan/glm-5.4", "reasoning": False,
+                 "thinking": None, "input": ["text"]},
+                {"provider": "openai-codex", "kind": "image", "id": "gpt-image-2",
+                 "selector": "openai-codex/gpt-image-2", "reasoning": False,
+                 "thinking": None, "input": ["text", "image"]},
+            ]
+        })
+        discovered = self.run_entry("setup-farm/discover.py", "--harness", "omp")
+        self.assertEqual(discovered.returncode, 0, discovered.stderr)
+        catalog = json.loads(discovered.stdout)
+        self.assertEqual((catalog["entry"], catalog["harness"], catalog["source"]),
+                         ("headless", "omp", "omp models --json"))
+        self.assertEqual([m["id"] for m in catalog["models"]],
+                         ["openai-codex/gpt-6.1-sol", "zhipu-coding-plan/glm-5.4"])
+        sol, glm = catalog["models"]
+        self.assertEqual(sol["thinking_levels"], ["low", "high", "max"])
+        self.assertEqual(sol["inputs"]["local-image"]["status"], "supported")
+        self.assertIsNone(glm["thinking_levels"])
+        self.assertEqual(glm["inputs"]["local-image"]["status"], "unsupported")
+
+        text_plan = self.run_entry("farm/text_plan.py", "--harness", "omp",
+                                   self.brief, "openai-codex/gpt-6.1-sol", "公司订阅执行")
+        self.assertEqual(text_plan.returncode, 0, text_plan.stderr)
+        self.assertEqual(json.loads(text_plan.stdout)["thinking"], "OMP 默认")
+
+        session = self.project / "session.json"
+        session.write_text(json.dumps({"scope": str(self.project), "entries": [
+            {"entry": "headless", "harness": "omp", "launch": "headless.sh run --harness omp",
+             "completion": "headless.sh wait", "variant_input": "--thinking <档位>"},
+            {"entry": "herdr-pane", "harness": "omp", "launch": "herdr agent start --kind omp",
+             "completion": "herdr agent prompt --wait", "variant_input": "--thinking <档位>"},
+        ]}))
+        pairs = self.project / "omp.pairs"
+        pairs.write_text("* = omp:gpt-6.1-sol#high\n")
+        self.env["FARM_PAIRS"] = str(pairs)
+        selected = self.run_entry("farm/entry_plan.py", self.brief, "--session", session,
+                                  "--orchestrator", "claude:opus", "--select", "headless", "omp",
+                                  "--model", "openai-codex/gpt-6.1-sol", "--reason", "使用公司订阅")
+        self.assertEqual(selected.returncode, 0, selected.stderr + selected.stdout)
+        plan = json.loads(selected.stdout)["plan"]
+        self.assertEqual((plan["entry"], plan["harness"], plan["model"], plan["variant"]),
+                         ("headless", "omp", "openai-codex/gpt-6.1-sol", "high"))
+
+        (self.project / "python3").symlink_to(sys.executable)
+        herdr = self.project / "herdr"
+        herdr.write_text('#!/bin/sh\necho "omp: outdated (v1 < v2)"\n')
+        herdr.chmod(0o755)
+        env = {**self.env, "HERDR_ENV": "1", "PATH": os.pathsep.join((str(self.project), os.defpath))}
+        preflight = subprocess.run(["/bin/bash", SKILLS / "farm/preflight.sh", "--named"],
+                                   cwd=self.project, env=env, text=True, capture_output=True)
+        self.assertEqual(preflight.returncode, 0, preflight.stderr)
+        report = json.loads(preflight.stdout)
+        self.assertIn("omp", report["clis"])
+        self.assertTrue(any("outdated: omp" in w for w in report["warnings"]))
+
+        self.omp.write_text('#!/bin/sh\nprintf "%s\\n" "$@"\n')
+        headless = ["/bin/sh", SKILLS / "farm/headless.sh"]
+        for extra, expected_extra in [([], []), (["-c"], ["-c"])]:
+            for suffix in ("pid", "exit", "pgid"):
+                (self.brief.parent / f"edit.{suffix}").unlink(missing_ok=True)
+            subprocess.run([*headless, "run", "--harness", "omp", "--thinking", "high",
+                            "edit", plan["model"], *extra], cwd=self.project, env=env, check=True)
+            waited = subprocess.run([*headless, "wait", "edit"], cwd=self.project, env=env,
+                                    text=True, capture_output=True, check=True)
+            self.assertEqual(waited.stdout.strip(), "done 0")
+            argv = (self.brief.parent / "edit.log").read_text().splitlines()
+            self.assertEqual(argv, ["-p", *expected_extra, "--model", "openai-codex/gpt-6.1-sol",
+                                    "--thinking", "high", f"读 {self.brief} 并执行,报告按其中要求落盘"])
+
+        bad = subprocess.run([*headless, "run", "--harness", "codex", "edit", "visible"],
+                             cwd=self.project, env=env, text=True, capture_output=True)
+        self.assertEqual(bad.returncode, 64)
+        self.assertIn("unsupported headless harness", bad.stderr)
 
 
 if __name__ == "__main__":

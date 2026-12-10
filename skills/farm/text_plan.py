@@ -29,7 +29,7 @@ def main():
     parser.add_argument("brief", type=Path)
     parser.add_argument("model", help="清单中的完整 provider/model")
     parser.add_argument("reason", help="主模型依据 brief 给出的选择理由")
-    parser.add_argument("--harness", choices=["pi", "codex", "grok"], default="pi")
+    parser.add_argument("--harness", choices=["pi", "omp", "codex", "grok"], default="pi")
     parser.add_argument("--pane", action="store_true", help="在 Herdr 可见 pane 中运行")
     args = parser.parse_args()
     try:
@@ -52,7 +52,7 @@ def main():
             raise ValueError("选择理由不能为空")
         plan = {"task": task, "brief": str(brief), "location": catalog["scope"],
                 "entry": "herdr-pane" if args.pane else catalog["entry"], "harness": catalog["harness"], "model": args.model,
-                "thinking": f"{'Pi' if args.harness == 'pi' else args.harness} 默认", "reason": args.reason}
+                "thinking": f"{({'pi': 'Pi', 'omp': 'OMP'}.get(args.harness, args.harness))} 默认", "reason": args.reason}
     except (OSError, ValueError, KeyError, TypeError) as error:
         parser.exit(1, f"无法生成派发计划：{error}\n")
     print(json.dumps(plan, ensure_ascii=False, indent=2))

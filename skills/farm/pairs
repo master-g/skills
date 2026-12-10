@@ -1,7 +1,7 @@
 # farm pairs: orchestrator = worker
-# orchestrator(host:model)仅用于匹配选择;worker 为 backend:model,backend 支持 pi / claude / codex / opencode。
+# orchestrator(host:model)仅用于匹配选择;worker 为 backend:model,backend 支持 pi / omp / claude / codex / opencode。
 # 匹配顺序:精确项 → `<host>:*` → `*`。
-# pi 的 model 名以 `pi --list-models` 为准(可用 provider/id 或模糊名);claude/codex 用各自原生模型 ID。
+# pi / omp 的 model 名以 `pi --list-models` / `omp models` 为准(可用 provider/id 或模糊名);claude/codex 用各自原生模型 ID。
 # opencode 的 model 用当前项目可用的完整 providerID/modelID[#variant],原生子代理只接受 opencode 前缀。
 # host 为 Claude Code 时 worker 固定为 claude,默认以原生子代理运行(见 references/claude-code-worker.md)。
 # OpenCode 原生子代理示例(取消注释并按当前模型列表修改):
