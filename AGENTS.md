@@ -1,6 +1,6 @@
 # skills
 
-- 直接提交到 `main`，提交信息用 conventional commits 格式，scope 写技能名，如 `fix(farm): ...`。
+- 直接提交到 `main`，提交信息用 conventional commits 格式，scope 写技能名，如 `fix(dispatch): ...`。
 - 技能文档之间按标题名引用章节（「门禁」），不按编号；`make check` 会检查这一条和失效的相对链接，pre-commit 也会跑。
 - 弃用技能用 `make deprecate SKILL=<name>`，再按它打印的提示补完 ARCHIVE.md 和 README.md。
 - 新增或改名技能时同步 README.md 的技能列表。
@@ -29,7 +29,7 @@
 
 - 安装依赖: `npm install`（只装格式化与钩子）
 - 构建: 无
-- 测试: 无统一测试；带脚本的技能自带 `python3 skills/<name>/scripts/test_*.py`（如 bootstrap-agents 的 `test_setup_context.py`、`test_memory.py`，各打印 `…: ok`）；farm 的脚本在技能根目录，测试是 `python3 skills/farm/test_subagent.py`；tufte-reader 的测试在 `tests/` 目录，用 `python3 -m unittest discover -s skills/tufte-reader/tests`
+- 测试: 无统一测试；带脚本的技能自带 `python3 skills/<name>/scripts/test_*.py`（如 bootstrap-agents 的 `test_setup_context.py`、`test_memory.py`，dispatch 的 `test_dispatch.py`，各打印 `…: ok`）；tufte-reader 的测试在 `tests/` 目录，用 `python3 -m unittest discover -s skills/tufte-reader/tests`
 - Lint / 格式化: `make check`（引用与链接检查，加项目记忆门禁）；`npx prettier --write <file>`
 - 安装到本机: `make install SKILL=<name> SOURCE=.`；列出可用技能 `make list`
 
@@ -59,7 +59,7 @@
 
 <!-- 绝对不能修改的文件清单: 生成物、密钥、锁文件、迁移历史、第三方 vendor 目录等 -->
 
-- `.gitignore` 列出的生成物与本地状态：`node_modules/`、`**/__pycache__/`、`**/dist/`、`.farm/`、`.pi-glla/`、`skills/show-me-html/scenarios/rounds/`。
+- `.gitignore` 列出的生成物与本地状态：`node_modules/`、`**/__pycache__/`、`**/dist/`、`.farm/`、`.dispatch/`、`.pi-glla/`、`skills/show-me-html/scenarios/rounds/`。
 - `package-lock.json` 由 npm 生成，不手改。
 - 第三方资产及其许可证只整体更新、不手改：`skills/*/assets/vendor/**`、`skills/mdxcn-term/LICENSE-mdxcn`、`skills/tufte-reader/assets/LICENSE-tufte-css.txt`。
 - `skills/deprecated/**/ARCHIVE.md` 是历史档案，只读。

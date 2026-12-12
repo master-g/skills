@@ -1,11 +1,14 @@
 ---
 name: setup-farm
-description: 检查本机 Pi、OMP、Codex 和 Grok 的模型目录，为 farm 的文本与截图 worker 准备候选模型。
+deprecated: true
+description: "DEPRECATED — 已合并进 dispatch（scripts/discover.py，派发前按需自动刷新并输出紧凑摘要）。原用途：检查本机 Pi、OMP、Codex 和 Grok 的模型目录，为 farm 的文本与截图 worker 准备候选模型。"
 license: MIT
 disable-model-invocation: true
 ---
 
-# setup-farm
+# setup-farm (DEPRECATED)
+
+> **历史档案，不是活动技能入口。** 本文件改名后不再作为 SKILL.md 发现。目录探测能力已并入 `dispatch`（见 `skills/dispatch/SKILL.md` 与 `skills/dispatch/scripts/discover.py`）。
 
 在派发项目根目录运行 `python3 <本技能目录>/discover.py`。默认检查四个 CLI，各自写入 `.farm/<harness>-catalog.json`，标准输出汇总结果。指定 `--harness pi|omp|codex|grok` 可单独检查并输出一份清单。
 

@@ -35,9 +35,10 @@ npx skills add master-g/skills --skill '*' -g
 - `codebase-to-book`: turn a codebase into a bilingual technical book.
 - `delusional-prompting`: rewrite a task as an order-of-magnitude goal with a hard invariant and an empirical proof bar, after @poteto's "your prompts should feel a little delusional"; hands the prompt back for confirmation before running it.
 - `disco-elysium-narrative`: write multi-voice Disco Elysium-style narratives.
+- `dispatch`: outsource bounded implementation tasks to cheaper heterogeneous workers (headless `pi`/`omp`, visible Herdr panes, or host-native subagents) with deterministic SHA-256 boundary/acceptance gates and default `git worktree` pool isolation.
 - `guide-me`: assess where the work stands from session history and progress records, then plan next steps from first principles.
-- `farm`: dispatch implementation from an expensive orchestrator model to a cheaper worker (host-native subagent or CLI), with acceptance gates.
-- `setup-farm`: discover the current project’s Pi, OMP, Codex, and Grok model catalogs for text worker dispatch.
+- `farm`: **DEPRECATED** — superseded by `dispatch` (which merges model discovery, adds deterministic SHA-256 boundary/acceptance gates, and defaults `k≥2` pools to `git worktree` isolation). Kept as `skills/deprecated/farm/ARCHIVE.md` for reference, without a discoverable SKILL.md entry. `make deprecate` removed the installed copy.
+- `setup-farm`: **DEPRECATED** — merged into `dispatch` (`scripts/discover.py`, refreshed on demand). Kept as `skills/deprecated/setup-farm/ARCHIVE.md` for reference, without a discoverable SKILL.md entry. `make deprecate` removed the installed copy.
 - `herdr-app`: find, read, and drive other terminals and agents in the Herdr desktop app, whose terminals run in herdr-core rather than the `herdr` server.
 - `holy-shoot`: **DEPRECATED** — retired because the result was not good enough; no successor. Kept as `skills/deprecated/holy-shoot/ARCHIVE.md` for reference, without a discoverable SKILL.md entry. Previously installed copies are not removed automatically.
 - `makemake`: consolidate project commands into a documented Makefile.

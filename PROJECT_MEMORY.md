@@ -59,6 +59,8 @@
 - [2026-12-09] better-writing 检查入口 eval（shelf 趣味与美第 1 章，3 次）：入口一致，9 条结构问题 3/3 找到；分歧在连接词条目（1 次判「可」、2 次判「由此」）、通过标签、补法与候选论点；执行者都读了书的 NOTES，无无技能基线。稿件 /tmp/bw-eval/out
 - [2026-12-08] show-me-html 交互图的连线抖动写 `stroke-opacity`，不改 `opacity`：聚焦态 CSS 靠覆盖 `opacity` 做高亮，`.net-link.hot` 另用 `stroke-opacity: 1` 盖掉抖动
 - [2026-12-08] show-me-html 的 `test_cdp_signal_closes_chrome_and_removes_profile` 偶发失败（HEAD 同样，3 次约 1 次）：失败时有 Chrome 渲染子进程成孤儿留在 TMPDIR 的 profile 上；只在负载 80–160 下观察过，成因未证实，未修
+- [2026-12-12] dispatch 取代 farm 与 setup-farm（用户拍板 D1–D5）：轻量化异构外包 + 确定性门禁，保留 5 CLI × 3 mux 按需拆文档（总文档降 61.5%、单次选型输出降 90.3%），k≥2 Git 仓默认 worktree 隔离与 gate.py SHA-256 越界校验，兼容旧 FARM_PAIRS 与 ~/.config/farm/pairs
+- [2026-12-12] dispatch 实测发现：Herdr App 的 hc 启动 codex 遇新目录「Trust this folder?」时 hc wait 返回 status=null，阻塞在 hc get 的 records["startup/trust"]；Claude subagent.py 的 BASH_WRITE_RE 将 awk >= 与 DateTime<Utc> 误报 13–42 条，越界统一改由 gate.py 兜底
 
 ## 失败尝试
 
@@ -77,7 +79,7 @@
 
 ## 上次会话
 
-- [2026-12-10] main，为 farm 与 setup-farm 新增 omp 支持（与 pi 并存，允许 headless 和 Herdr 可见窗格），补测并通过 test_subagent/test_text_plan（10/10）与 make check，已同步本机技能安装与 herdr omp 集成并清理本机 jcode；已提交并推送
+- [2026-12-12] main，完成 farm/setup-farm 深度审计并按用户拍板（D1–D7）重构更名为 `dispatch`（弃用并卸载 `farm`/`setup-farm`，安装 `dispatch`）；`test_dispatch.py`（6/6）、`make check` 及授权端到端实测（`omp` 无头单任务+双 worktree 并发 3/3 PASS、`hc` 窗格 `codex` PASS）全通过；已提交本地 main，未推送 origin
 
 ## 下次运行
 

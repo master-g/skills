@@ -1,10 +1,13 @@
 ---
 name: farm
-description: 用户调用 /farm 时，将明确的实施任务交给宿主原生子代理或选定 worker CLI，并独立验证结果。
+deprecated: true
+description: "DEPRECATED — 已更名并重构为 dispatch（合并模型目录发现、新增后端无关 SHA-256 确定性门禁与 k≥2 默认 git worktree 隔离）。原用途：用户调用 /farm 时，将明确的实施任务交给宿主原生子代理或选定 worker CLI，并独立验证结果。"
 disable-model-invocation: true
 ---
 
-# farm — 把活派给便宜的 worker
+# farm (DEPRECATED)
+
+> **历史档案，不是活动技能入口。** 本文件改名后不再作为 SKILL.md 发现。替代技能是 `dispatch`（见 `skills/dispatch/SKILL.md`）。
 
 orchestrator（当前模型）只做四件事：计划、写 brief、定验收门禁、独立复验。
 worker 只做一件事：按 brief 实施并写报告。

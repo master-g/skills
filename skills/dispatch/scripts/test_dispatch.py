@@ -1,0 +1,279 @@
+#!/usr/bin/env python3
+"""dispatch 核心脚本全链路单元测试。运行：python3 skills/dispatch/scripts/test_dispatch.py"""
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+
+SCRIPTS = Path(__file__).resolve().parent
+
+
+def init_git(root: Path) -> None:
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+    subprocess.run(["git", "config", "user.email", "test@local"], cwd=root, check=True)
+    subprocess.run(["git", "config", "user.name", "Test"], cwd=root, check=True)
+    (root / "src").mkdir(parents=True, exist_ok=True)
+    (root / "src/a.py").write_text("def add(x, y):\n    return x + y\n", encoding="utf-8")
+    (root / "src/b.py").write_text("def mul(x, y):\n    return x * y\n", encoding="utf-8")
+    (root / "README.md").write_text("# Demo\n", encoding="utf-8")
+    subprocess.run(["git", "add", "."], cwd=root, check=True)
+    subprocess.run(["git", "commit", "-qm", "init"], cwd=root, check=True)
+
+
+class DispatchSuite(unittest.TestCase):
+    def setUp(self):
+        td = tempfile.TemporaryDirectory()
+        self.addCleanup(td.cleanup)
+        self.project = Path(td.name).resolve()
+        self.bin = self.project / "_bin"
+        self.bin.mkdir()
+        (self.bin / "python3").symlink_to(sys.executable)
+        self.env = {
+            **os.environ,
+            "HOME": str(self.project),
+            "DISPATCH_PAIRS": "",
+            "FARM_PAIRS": "",
+            "HERDR_ENV": "",
+            "HC_TERMINAL_ID": "",
+            "TMUX": "",
+            "CODEX_HOME": str(self.project / "codex-home"),
+            "GROK_HOME": str(self.project / "grok-home"),
+            "PATH": os.pathsep.join((str(self.bin), "/usr/bin", "/bin")),
+        }
+        self.brief = self.project / ".dispatch/edit-brief.md"
+        self.brief.parent.mkdir()
+        self.brief.write_text(
+            "# 更新 add\n\n输入类型：text\n\n## 目标\n更新 add\n\n"
+            "## 边界\n可改: src/a.py; 不可改: README.md, src/b.py\n\n"
+            "## 验收命令\npython3 -c 'import sys; sys.path.insert(0, \"src\"); import a; assert a.add(2, 3) == 5'\n\n"
+            "## 报告\n写入 .dispatch/edit-report.md\n",
+            encoding="utf-8",
+        )
+
+    def py(self, script: str, *args: str, env: dict | None = None, cwd: Path | None = None):
+        return subprocess.run(
+            [sys.executable, str(SCRIPTS / script), *args],
+            cwd=cwd or self.project,
+            env=env or self.env,
+            text=True,
+            capture_output=True,
+        )
+
+    def install_pi(self, body: str) -> None:
+        p = self.bin / "pi"
+        p.write_text('#!/bin/sh\n[ "$*" = "--list-models" ] || exit 64\n' + body + "\n", encoding="utf-8")
+        p.chmod(0o755)
+
+    def install_omp(self, payload: dict) -> None:
+        p = self.bin / "omp"
+        escaped = json.dumps(payload).replace("'", "'\\''")
+        p.write_text(f"#!/bin/sh\n[ \"$*\" = \"models --json\" ] || exit 64\nprintf '%s\\n' '{escaped}'\n", encoding="utf-8")
+        p.chmod(0o755)
+
+    def test_discover_compact_and_pi_thinking_levels(self):
+        self.install_pi("echo 'provider model context max-out thinking images'\necho 'demo fast 1M 32K yes no'\necho 'demo vis 1M 32K no yes'")
+        self.install_omp({
+            "models": [
+                {"provider": "zhipu", "kind": "chat", "id": "glm-5.4", "selector": "zhipu/glm-5.4",
+                 "contextWindow": 200000, "reasoning": True, "thinking": ["low", "high"],
+                 "input": ["text", "image"], "cost": {"input": 0.5, "output": 2.0, "cacheRead": 0.1}},
+                {"provider": "zhipu", "kind": "image", "id": "img-gen", "selector": "zhipu/img-gen", "input": ["text"]},
+            ]
+        })
+        r = self.py("discover.py")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        summary = json.loads(r.stdout)
+        by_h = {g["harness"]: g for g in summary["groups"]}
+        self.assertEqual(by_h["pi"]["count"], 2)
+        self.assertIn("th:7", by_h["pi"]["models"][0])
+        self.assertIn("$0.5/2.0", by_h["omp"]["models"][0])
+
+        # plan.py 自动使用 catalog，免手写 session.json，并允许 pi 选 --variant high
+        c = self.py("plan.py", "candidates", str(self.brief), "--harness", "pi", "--variant", "high")
+        self.assertEqual(c.returncode, 0, c.stderr + c.stdout)
+        data = json.loads(c.stdout)
+        self.assertEqual(len(data["groups"]), 1)
+        self.assertIn("demo/fast", data["groups"][0]["models"][0])
+
+        # 选择并落盘 plan JSON
+        plan_file = self.project / ".dispatch/edit-plan.json"
+        s = self.py("plan.py", "select", str(self.brief), "--select", "headless", "omp",
+                    "--model", "zhipu/glm-5.4", "--variant", "high", "--reason", "便宜且支持高推理",
+                    "--out", str(plan_file))
+        self.assertEqual(s.returncode, 0, s.stderr + s.stdout)
+        saved = json.loads(plan_file.read_text(encoding="utf-8"))
+        self.assertEqual((saved["plan"]["harness"], saved["plan"]["variant"]), ("omp", "high"))
+
+    def test_pairs_legacy_compatibility_and_named_override(self):
+        self.install_omp({
+            "models": [{"provider": "zhipu", "kind": "chat", "id": "glm-5.4", "selector": "zhipu/glm-5.4",
+                        "reasoning": True, "thinking": ["high"], "input": ["text"]}]
+        })
+        self.assertEqual(self.py("discover.py", "--harness", "omp").returncode, 0)
+        legacy = self.project / ".config/farm/pairs"
+        legacy.parent.mkdir(parents=True)
+        legacy.write_text("* = omp:glm-5.4#high\n", encoding="utf-8")
+
+        r = self.py("plan.py", "candidates", str(self.brief), "--orchestrator", "claude:opus")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        d = json.loads(r.stdout)
+        self.assertEqual(d["source"]["kind"], "user-legacy")
+        self.assertEqual(d["groups"][0]["harness"], "omp")
+
+        # --named 优先于固定映射
+        r2 = self.py("plan.py", "candidates", str(self.brief), "--orchestrator", "claude:opus",
+                     "--named", "headless", "omp", "--model", "zhipu/glm-5.4")
+        self.assertEqual(r2.returncode, 0, r2.stdout + r2.stderr)
+        self.assertEqual(json.loads(r2.stdout)["source"]["kind"], "named")
+
+    def test_preflight_herdr_app_and_builtin_pairs_hidden(self):
+        hc = self.bin / "hc"
+        hc.write_text('#!/bin/sh\n[ "$*" = "get t9 --json" ] && echo \'{"labels":{"herdr.space":"sp1","herdr.tab":"tb1"}}\'\n', encoding="utf-8")
+        hc.chmod(0o755)
+        env = {**self.env, "HC_TERMINAL_ID": "t9"}
+        p = subprocess.run(["/bin/bash", str(SCRIPTS / "preflight.sh")], cwd=self.project, env=env, text=True, capture_output=True)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        out = json.loads(p.stdout)
+        self.assertEqual((out["mux"], out["herdrApp"]), ("herdr-app", {"space": "sp1", "tab": "tb1"}))
+        self.assertEqual(out["pairsSource"], "builtin")
+        self.assertEqual(out["pairs"], [])
+
+    def test_headless_atomic_clean_session_dir_and_stall_detection(self):
+        fake_pi = self.bin / "pi"
+        # 1) 验证漏删旧 .exit 不会触发假阳性早退，同时验证 --stall 2s 检出假死
+        fake_pi.write_text("#!/bin/sh\nsleep 15\nexit 1\n", encoding="utf-8")
+        fake_pi.chmod(0o755)
+        (self.project / ".dispatch/t1.exit").write_text("0\n", encoding="utf-8")
+
+        bg = subprocess.Popen(["/bin/sh", str(SCRIPTS / "headless.sh"), "run", "t1", "demo/m"],
+                              cwd=self.project, env=self.env)
+        time.sleep(0.3)
+        w = subprocess.run(["/bin/sh", str(SCRIPTS / "headless.sh"), "wait", "t1", "8", "2"],
+                           cwd=self.project, env=self.env, text=True, capture_output=True)
+        subprocess.run(["/bin/sh", str(SCRIPTS / "headless.sh"), "stop", "t1"], cwd=self.project, env=self.env)
+        bg.wait(timeout=5)
+        self.assertEqual(w.returncode, 5, w.stdout + w.stderr)
+        self.assertIn("stalled", w.stdout)
+
+        # 2) 验证 task 路径穿越拒绝 + --session-dir + --json 透传
+        bad = subprocess.run(["/bin/sh", str(SCRIPTS / "headless.sh"), "run", "../evil", "demo/m"],
+                             cwd=self.project, env=self.env, text=True, capture_output=True)
+        self.assertEqual(bad.returncode, 64)
+
+        fake_omp = self.bin / "omp"
+        fake_omp.write_text('#!/bin/sh\nprintf "%s\\n" "$@"\n', encoding="utf-8")
+        fake_omp.chmod(0o755)
+        r = subprocess.run(["/bin/sh", str(SCRIPTS / "headless.sh"), "run", "--harness", "omp",
+                            "--thinking", "high", "--json", "sub1", "zhipu/glm-5.4", "-c"],
+                           cwd=self.project, env=self.env, text=True, capture_output=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        argv = (self.project / ".dispatch/sub1.log").read_text(encoding="utf-8").splitlines()
+        self.assertEqual(argv[:7], [
+            "-p", "--session-dir", str(self.project / ".dispatch/sessions/sub1"),
+            "--mode", "json", "-c", "--model",
+        ])
+
+        # 3) 验证进程组收尾：派生孙进程在 stop 时一并结束，无残留
+        marker = str(self.project / "gc-marker")
+        fake_pi.write_text(f'#!/bin/sh\nperl -e "sleep 300" "{marker}" &\nperl -e "sleep 300" "{marker}"\n', encoding="utf-8")
+        fake_pi.chmod(0o755)
+        bg2 = subprocess.Popen(["/bin/sh", str(SCRIPTS / "headless.sh"), "run", "pg1", "demo/m"],
+                               cwd=self.project, env=self.env)
+        time.sleep(0.5)
+        st = subprocess.run(["/bin/sh", str(SCRIPTS / "headless.sh"), "stop", "pg1"],
+                            cwd=self.project, env=self.env, text=True, capture_output=True)
+        bg2.wait(timeout=5)
+        self.assertEqual((st.returncode, st.stdout.strip()), (0, "stopped"))
+        left = subprocess.run(["pgrep", "-f", marker], capture_output=True)
+        self.assertNotEqual(left.returncode, 0, "进程组收尾后仍有孙进程残留")
+
+    def test_gate_snapshot_dirty_tamper_report_verify_and_usage(self):
+        init_git(self.project)
+        # 用户已有未提交改动 README.md
+        (self.project / "README.md").write_text("# Demo\nuser local edit\n", encoding="utf-8")
+        base = self.project / ".dispatch/edit.baseline.json"
+        self.assertEqual(self.py("gate.py", "snapshot", "--root", str(self.project), "--out", str(base)).returncode, 0)
+
+        # 1) 报告缺失 -> rc=2
+        g_miss = self.py("gate.py", "check", "--root", str(self.project), "--brief", str(self.brief), "--baseline", str(base))
+        self.assertEqual(g_miss.returncode, 2)
+
+        # 2) 写报告但越界二次篡改基线已脏的 README.md -> rc=3
+        time.sleep(0.05)
+        (self.project / "src/a.py").write_text("def add(x, y):\n    return x + y  # ok\n", encoding="utf-8")
+        (self.project / "README.md").write_text("# Demo\nTAMPERED\n", encoding="utf-8")
+        (self.project / ".dispatch/edit-report.md").write_text("完成了更新\n改动文件：src/a.py\n验收结果：通过\n", encoding="utf-8")
+        g_out = self.py("gate.py", "check", "--root", str(self.project), "--brief", str(self.brief), "--baseline", str(base))
+        self.assertEqual(g_out.returncode, 3, g_out.stdout)
+        self.assertEqual(json.loads(g_out.stdout)["outside"], ["README.md"])
+
+        # 3) 还原 README.md，但代码实际有 bug（报告自述通过） -> rc=4
+        (self.project / "README.md").write_text("# Demo\nuser local edit\n", encoding="utf-8")
+        (self.project / "src/a.py").write_text("def add(x, y):\n    return x - y\n", encoding="utf-8")
+        g_fail = self.py("gate.py", "check", "--root", str(self.project), "--brief", str(self.brief), "--baseline", str(base))
+        self.assertEqual(g_fail.returncode, 4, g_fail.stdout)
+
+        # 4) 修复代码 -> rc=0 PASS
+        (self.project / "src/a.py").write_text("def add(x, y):\n    return x + y  # fixed\n", encoding="utf-8")
+        g_ok = self.py("gate.py", "check", "--root", str(self.project), "--brief", str(self.brief), "--baseline", str(base))
+        self.assertEqual(g_ok.returncode, 0, g_ok.stdout)
+        self.assertEqual(json.loads(g_ok.stdout)["status"], "PASS")
+
+        # 5) usage 解析 pi/omp JSON 日志
+        log = self.project / ".dispatch/run.log"
+        log.write_text("\n".join([
+            json.dumps({"type": "tool_execution_start", "toolName": "read"}),
+            json.dumps({"type": "message_end", "message": {
+                "id": "m1", "role": "assistant", "model": "zhipu/glm-5.4",
+                "usage": {"input": 100, "output": 40, "cacheRead": 500, "cacheWrite": 20, "cost": {"total": 0.0012}}
+            }}),
+        ]) + "\n", encoding="utf-8")
+        u = self.py("gate.py", "usage", "--log", str(log))
+        self.assertEqual(u.returncode, 0, u.stderr)
+        ud = json.loads(u.stdout)
+        self.assertEqual((ud["model"], ud["tool_calls"], ud["usage"]["output"]), ("zhipu/glm-5.4", 1, 40))
+        self.assertAlmostEqual(ud["cost_usd"], 0.0012)
+
+    def test_worktree_pool_isolation_merge_and_reject_outside(self):
+        init_git(self.project)
+        # 用户主工作树有未提交改动
+        (self.project / "README.md").write_text("# Demo\nuser uncommitted\n", encoding="utf-8")
+
+        c_a = self.py("worktree.py", "create", "--root", str(self.project), "--task", "sub-a")
+        c_b = self.py("worktree.py", "create", "--root", str(self.project), "--task", "sub-b")
+        self.assertEqual((c_a.returncode, c_b.returncode), (0, 0), c_a.stderr + c_b.stderr)
+        wt_a = Path(json.loads(c_a.stdout)["worktree"])
+        wt_b = Path(json.loads(c_b.stdout)["worktree"])
+
+        # Worker A 修改 src/a.py 并新增 src/a_extra.py
+        (wt_a / "src/a.py").write_text("def add(x, y):\n    return x + y + 0\n", encoding="utf-8")
+        (wt_a / "src/a_extra.py").write_text("X = 1\n", encoding="utf-8")
+        # Worker B 越界修改 src/a.py
+        (wt_b / "src/a.py").write_text("CORRUPTED\n", encoding="utf-8")
+
+        m_b = self.py("worktree.py", "merge", "--root", str(self.project), "--task", "sub-b", "--allow", "src/b.py")
+        self.assertEqual(m_b.returncode, 3, m_b.stdout)
+
+        m_a = self.py("worktree.py", "merge", "--root", str(self.project), "--task", "sub-a", "--allow", "src/a*")
+        self.assertEqual(m_a.returncode, 0, m_a.stdout + m_a.stderr)
+
+        self.assertEqual(self.py("worktree.py", "cleanup", "--root", str(self.project), "--task", "sub-a").returncode, 0)
+        self.assertEqual(self.py("worktree.py", "cleanup", "--root", str(self.project), "--task", "sub-b").returncode, 0)
+
+        self.assertIn("return x + y + 0", (self.project / "src/a.py").read_text(encoding="utf-8"))
+        self.assertTrue((self.project / "src/a_extra.py").exists())
+        self.assertIn("user uncommitted", (self.project / "README.md").read_text(encoding="utf-8"))
+
+
+if __name__ == "__main__":
+    suite = unittest.defaultTestLoader.loadTestsFromTestCase(DispatchSuite)
+    res = unittest.TextTestRunner(verbosity=2).run(suite)
+    if not res.wasSuccessful():
+        raise SystemExit(1)
+    print("test_dispatch: ok")

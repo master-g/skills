@@ -1,0 +1,5 @@
+interface:
+  display_name: "dispatch"
+  short_description: "把明确实施任务外包给异构便宜 worker，并以确定性门禁独立验收"
+policy:
+  allow_implicit_invocation: false
