@@ -79,8 +79,8 @@
 
 ## 上次会话
 
-- [2026-12-12] main，完成 farm/setup-farm 深度审计并按用户拍板（D1–D7）重构更名为 `dispatch`（弃用并卸载 `farm`/`setup-farm`，安装 `dispatch`）；`test_dispatch.py`（6/6）、`make check` 及授权端到端实测（`omp` 无头单任务+双 worktree 并发 3/3 PASS、`hc` 窗格 `codex` PASS）全通过；已提交本地 main，未推送 origin
+- [2026-12-13] main，dispatch 无头选型评估见 docs/research/2026-12-13-dispatch-headless/。正式技能未改动。仓库版 replay.py 用合成数据重放 34 个场景，结果与本地原型一致，make check 通过。原始请求和窗格挂载证据不全，不能从历史计划统计默认偏好。
 
 ## 下次运行
 
-- [2026-12-09] better-writing 修订版重跑检查入口看分歧是否收敛；初稿修改与主题起草两个入口仍未实跑，也缺不加技能的基线对照。此前待办仍在：Codex 新会话确认用户触发技能不出现在列表、/delusional-prompting 实跑、disco-elysium-narrative「对齐」分支与 Herdr App 实测、show-me-html 同数据新旧图盲选、通栏图窄屏版、slide 两图页图内字偏小、定时驱动图在 slide 与非 Chrome 浏览器的行为
+- [2026-12-13] dispatch 实施前确认回退、模型点名和原生入口偏好。better-writing 修订版重跑检查入口看分歧是否收敛；初稿修改与主题起草两个入口仍未实跑，也缺不加技能的基线对照。此前待办仍在：Codex 新会话确认用户触发技能不出现在列表、/delusional-prompting 实跑、disco-elysium-narrative「对齐」分支与 Herdr App 实测、show-me-html 同数据新旧图盲选、通栏图窄屏版、slide 两图页图内字偏小、定时驱动图在 slide 与非 Chrome 浏览器的行为
