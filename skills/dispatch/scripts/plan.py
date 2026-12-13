@@ -3,22 +3,20 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
+from uuid import uuid4
 
-from discover import HARNESSES, discover_catalog
+from discover import HARNESSES, discover_catalog, save_atomic
 from pair_config import selection_source
 
 
-def read_task(path: Path) -> tuple[Path, str, str]:
-    brief = path.resolve()
-    cwd = Path.cwd().resolve()
-    if brief.parent not in (cwd / ".dispatch", cwd / ".farm") or not brief.name.endswith("-brief.md"):
-        raise ValueError("请使用项目中的 .dispatch/<task>-brief.md")
-    lines = brief.read_text(encoding="utf-8").split("\n")
+def read_task(text: str) -> tuple[str, str]:
+    lines = text.split("\n")
     heading = lines[0]
     if not heading.startswith("# ") or not heading[2:].strip():
         raise ValueError("任务标题不能为空")
@@ -31,7 +29,7 @@ def read_task(path: Path) -> tuple[Path, str, str]:
         inputs.append(line.removeprefix("输入类型：").strip())
     if inputs and inputs not in (["text"], ["local-image"]):
         raise ValueError("brief 应声明一项输入类型：text 或 local-image")
-    return brief, heading[2:].strip(), inputs[0] if inputs else "text"
+    return heading[2:].strip(), inputs[0] if inputs else "text"
 
 
 def detect_mux() -> str:
@@ -152,12 +150,8 @@ def candidates_for(row: dict, args: argparse.Namespace, source: dict, input_type
     entry, harness = row["entry"], row["harness"]
     if not isinstance(harness, str) or not harness.strip():
         raise ValueError("缺少 harness 名称")
-    if args.harness and harness != args.harness:
-        raise ValueError(f"筛选 harness={args.harness}")
     variant = args.variant
     fixed_model = None
-    if args.named and [entry, harness] != args.named:
-        raise ValueError("本次点名 " + " ".join(args.named))
     if "worker" in source:
         backend, sep, reference = source["worker"].partition(":")
         fixed_model, marker, level = reference.partition("#")
@@ -169,8 +163,6 @@ def candidates_for(row: dict, args: argparse.Namespace, source: dict, input_type
         if level and variant and variant != level:
             raise ValueError(f"固定档位 {level} 与所需档位 {variant} 冲突")
         variant = level or variant
-    if args.pane and entry != "herdr-pane":
-        raise ValueError("需要可见 Herdr pane")
 
     catalog = entry_catalog(row, entry, harness, bundle)
     models = catalog["models"]
@@ -204,6 +196,8 @@ def candidates_for(row: dict, args: argparse.Namespace, source: dict, input_type
             raise ValueError("缺少完整模型 ID")
         if requested_model and requested_model != model_id:
             continue
+        if args.model_name and model_id.rpartition("/")[2] != args.model_name:
+            continue
         matched_model = True
         levels = model.get("thinking_levels")
         if levels is not None and not isinstance(levels, list):
@@ -231,7 +225,7 @@ def candidates_for(row: dict, args: argparse.Namespace, source: dict, input_type
     if not choices and not input_rejected:
         if matched_model:
             raise ValueError(f"匹配的模型未公布档位 {variant}")
-        raise ValueError(f"目录中没有指定的模型：{args.model}" if args.model else "模型目录为空")
+        raise ValueError(f"目录中没有指定的模型：{args.model or args.model_name}" if args.model or args.model_name else "模型目录为空")
     return choices
 
 
@@ -263,93 +257,188 @@ def compact_groups(choices: list[dict]) -> list[dict]:
     return list(grouped.values())
 
 
-def load_catalog_bundle(refresh: bool, max_age: int) -> dict | None:
-    cwd = Path.cwd().resolve()
-    cat_file = cwd / ".dispatch/catalog.json"
-    if refresh or not cat_file.exists():
-        return discover_catalog(cwd, max_age=0 if refresh else max_age)
+def requested_entry(args: argparse.Namespace) -> str:
+    if args.named:
+        if args.pane and args.named[0] != "herdr-pane":
+            raise ValueError("--pane 与点名入口冲突")
+        return args.named[0]
+    if args.pane or args.harness in ("codex", "grok", "claude"):
+        return "herdr-pane"
+    return "headless"
+
+
+def app_labels() -> dict | None:
     try:
-        return json.loads(cat_file.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        preflight = subprocess.run(
+            ["bash", str(Path(__file__).with_name("preflight.sh")), "--named"],
+            capture_output=True, text=True, check=True, timeout=10)
+        return json.loads(preflight.stdout)["herdrApp"]
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError):
         return None
+
+
+def available_choices(args: argparse.Namespace, source: dict, input_type: str, mux: str,
+                      entries: list[dict], excluded: list[dict]) -> tuple[list[dict], list[dict], str | None]:
+    """先确定入口，再由 select 核对编排器提议的完整 ID。备选永不参与锁定。"""
+    entry = requested_entry(args)
+    fixed = source.get("worker", "").partition(":")[0]
+    required = {h for h in (args.harness, args.named[1] if args.named else None, fixed) if h}
+    rows = []
+    for row in entries:
+        if not isinstance(row, dict) or not isinstance(row.get("harness"), str) or not row.get("entry"):
+            excluded.append({"error": "会话入口缺少 entry 或 harness"})
+        elif required and required != {row["harness"]}:
+            excluded.append({"entry": row["entry"], "harness": row["harness"],
+                             "error": "不符合指定的 harness 或固定映射"})
+        else:
+            rows.append(row)
+
+    catalogs = {}
+
+    def collect(batch: list[dict]) -> list[dict]:
+        choices = []
+        has_pane = any(r["entry"] == "herdr-pane" for r in batch)
+        labels = app_labels() if has_pane and mux == "herdr-app" else None
+        visible = labels or (has_pane and mux == "herdr" and detect_mux() == "herdr")
+        valid = []
+        for row in batch:
+            if row["entry"] == "herdr-pane" and not visible:
+                excluded.append({"entry": row["entry"], "harness": row["harness"],
+                                 "error": "缺少可见 Herdr 窗格或 Herdr App 的 space/tab"})
+            else:
+                valid.append(row)
+        needed = {r["harness"] for r in valid if r["entry"] != "native" and not r.get("error")}
+        wanted = [h for h in HARNESSES if h in needed and h not in catalogs]
+        if wanted:
+            bundle = discover_catalog(Path.cwd(), wanted, max_age=0 if args.refresh else args.max_age)
+            catalogs.update({h: bundle["harnesses"][h] for h in wanted})
+        for row in valid:
+            try:
+                matches = candidates_for(row, args, source, input_type, excluded, {"harnesses": catalogs})
+                if labels and row["entry"] == "herdr-pane":
+                    for match in matches:
+                        match["herdrApp"] = labels
+                choices.extend(matches)
+            except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
+                excluded.append({"entry": row["entry"], "harness": row["harness"], "error": str(error)})
+        return choices
+
+    primary = [r for r in rows if r["entry"] == entry]
+    if not primary:
+        excluded.append({"entry": entry, "error": "会话清单缺少符合请求的入口"})
+    choices = collect(primary)
+    if args.model_name and len({c["model"] for c in choices}) > 1:
+        return [], choices, "同名模型对应多个完整 ID，请确认供应商后重新列候选"
+    if choices:
+        return choices, [], None
+    if entry == "headless" and not args.named:
+        alternatives = collect([r for r in rows if r["entry"] != "headless"])
+        return [], alternatives, "没有合格的无头入口，请核对 excluded 和 alternatives，等待用户选择"
+    return [], [], f"指定入口 {entry} 不可用，请核对 excluded 和会话入口清单"
+
+
+def selection_path(brief: Path) -> Path:
+    return brief.with_name(brief.name.removesuffix("-brief.md") + "-selection.json")
+
+
+def digest(data) -> str:
+    return hashlib.sha256(json.dumps(data, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+
+def request_options(args: argparse.Namespace, saved: dict | None) -> dict:
+    # --model 在 candidates 表示精确约束，在 select 表示最后选中的模型。
+    options = {}
+    for key in ("orchestrator", "mux", "session", "named", "pane", "harness", "variant", "model_name", "max_age"):
+        value = getattr(args, key)
+        if isinstance(value, Path):
+            value = str(value.resolve())
+        if saved is not None:
+            if value is not None and value != saved[key]:
+                raise ValueError(f"--{key.replace('_', '-')} 与候选请求冲突，请重新运行 candidates")
+            value = saved[key]
+        if key == "max_age" and value is None:
+            value = 3600
+        options[key] = value
+        setattr(args, key, value)
+    if args.session:
+        args.session = Path(args.session)
+    if saved is not None:
+        args.model = saved["model"]
+    options["model"] = args.model
+    if args.named is not None and (len(args.named) not in (0, 2) or not args.model):
+        raise ValueError("--named 可单独使用或指定 ENTRY HARNESS，均需 --model 完整 ID")
+    if args.model_name is not None and (not args.model_name.strip() or args.model or "/" in args.model_name):
+        raise ValueError("--model-name 只接受模型短名，精确 ID 请用 --model")
+    return options
 
 
 def cmd_plan(args: argparse.Namespace, is_select: bool) -> int:
     try:
-        brief, task, input_type = read_task(args.brief)
+        brief = args.brief.resolve()
+        if brief.parent not in (Path.cwd() / ".dispatch", Path.cwd() / ".farm") or not brief.name.endswith("-brief.md"):
+            raise ValueError("请使用项目中的 .dispatch/<task>-brief.md")
+        path = selection_path(brief)
+        state = {}
+        if is_select:
+            if not path.exists():
+                raise ValueError("请先运行 candidates")
+            state = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(state, dict):
+                raise ValueError("选型记录损坏，请重新运行 candidates")
+            state.pop("locked", None)
+        # 每轮先撤销旧计划的入池资格，即使后续读 brief、探测或锁定失败。
+        save_atomic(path, state)
+        text = brief.read_text(encoding="utf-8")
+        task, input_type = read_task(text)
+        proposal = args.model
+        if is_select and not state.get("options"):
+            raise ValueError("上次没有可选入口，请重新运行 candidates")
+        options = request_options(args, state.get("options"))
         mux = args.mux or detect_mux()
         entries = load_entries(args.session, mux)
-        if args.named is not None and len(args.named) not in (0, 2):
-            raise ValueError("--named 可单独使用，或给出 ENTRY HARNESS")
-        if args.named is not None and not args.model:
-            raise ValueError("本次点名组合需要 --model 完整模型 ID")
         source = selection_source(args.orchestrator, args.named)
-        needs_cli = any(
-            isinstance(r, dict) and r.get("entry") != "native" and not (r.get("entry") == "herdr-pane" and r.get("harness") == "claude")
-            for r in entries
-        )
-        bundle = load_catalog_bundle(args.refresh, args.max_age) if needs_cli else None
-
-        choices, excluded = [], []
-        for row in entries:
-            try:
-                choices.extend(candidates_for(row, args, source, input_type, excluded, bundle))
-            except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
-                excluded.append({
-                    "entry": row.get("entry") if isinstance(row, dict) else None,
-                    "harness": row.get("harness") if isinstance(row, dict) else None,
-                    "error": str(error),
-                })
-
-        if is_select:
-            if not args.model or not (args.reason or "").strip():
-                raise ValueError("选择计划需要完整模型 ID 和理由")
-            result: dict = {"task": task, "brief": str(brief), "source": source, "excluded": excluded}
-            if not choices:
-                result["error"] = "当前会话没有合格入口，请核对 excluded 中的原因"
+        context = {"options": options, "source": source, "input_type": input_type,
+                   "brief": digest(text), "entries": digest(entries), "mux": mux}
+        if is_select and any(state.get(k) != v for k, v in context.items()):
+            raise ValueError("brief、会话入口或固定映射已变化，请重新运行 candidates")
+        excluded = []
+        choices, alternatives, error = available_choices(args, source, input_type, mux, entries, excluded)
+        result = {"task": task, "brief": str(brief), "input_type": input_type,
+                  "source": source, "excluded": excluded}
+        context["choices"] = digest(choices)
+        if alternatives:
+            result["alternatives"] = compact_groups(alternatives)
+        if not is_select:
+            result["groups"] = compact_groups(choices)
+            if args.full:
+                result["candidates"] = choices
+            if not error:
+                save_atomic(path, context)
+        elif not error:
+            selected = [c for c in choices if [c["entry"], c["harness"]] == args.select and c["model"] == proposal]
+            if state["choices"] != context["choices"]:
+                error = "候选能力或窗格挂载已变化，请重新运行 candidates"
+            elif len(selected) != 1 or not args.reason.strip():
+                error = "请从本轮合格候选中选择唯一入口和完整模型 ID，并提供理由"
             else:
-                selected = [c for c in choices if [c["entry"], c["harness"]] == args.select]
-                if len(selected) != 1:
-                    result["error"] = "指定组合未唯一匹配当前候选"
-                else:
-                    result["plan"] = {
-                        **selected[0],
-                        "brief": str(brief),
-                        "task": task,
-                        "source": source,
-                        "reason": args.reason,
-                        "location": str(Path.cwd().resolve()),
-                    }
-            out_text = json.dumps(result, ensure_ascii=False, indent=2)
-            if args.out and "plan" in result:
-                args.out.parent.mkdir(parents=True, exist_ok=True)
-                args.out.write_text(out_text + "\n", encoding="utf-8")
-            print(out_text)
-            return int("error" in result)
-
-        # candidates 模式：默认输出紧凑分组，--full 才展开明细
-        result = {
-            "task": task,
-            "brief": str(brief),
-            "input_type": input_type,
-            "source": source,
-            "groups": compact_groups(choices),
-            "excluded": excluded,
-        }
-        if args.full:
-            result["candidates"] = choices
-        if not choices:
-            if args.named is not None or "worker" in source:
-                requested = " ".join([*args.named, args.model]) if args.named is not None else source["worker"]
-                detail = "请核对 excluded 中各入口的原因" if excluded else "会话清单没有入口"
-                result["error"] = f"{requested} 无合格入口：{detail}，等待用户选择"
-            else:
-                result["error"] = "当前会话没有合格入口，请核对模型目录、启动工具和完成信号"
-        print(json.dumps(result, ensure_ascii=False, indent=2))
-        return int("error" in result)
-    except (OSError, ValueError, TypeError, KeyError) as error:
-        print(f"无法生成派发计划：{error}", file=os.sys.stderr)
-        return 1
+                result["plan"] = {
+                    **selected[0], "selection_id": uuid4().hex, "brief": str(brief), "task": task, "source": source,
+                    "request": options, "reason": args.reason, "location": str(Path.cwd()),
+                }
+                if args.out:
+                    if args.out.exists():
+                        raise ValueError("--out 路径已存在，请为本轮选择新路径")
+                    args.out.parent.mkdir(parents=True, exist_ok=True)
+                    with args.out.open("x", encoding="utf-8") as out:
+                        json.dump(result, out, ensure_ascii=False, indent=2)
+                        out.write("\n")
+                save_atomic(path, {**context, "locked": digest(result["plan"])})
+        if error:
+            result["error"] = error
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        result = {"error": f"无法生成派发计划：{exc}"}
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return int("error" in result)
 
 
 def is_git_repo(path: Path) -> bool:
@@ -362,6 +451,8 @@ def cmd_pool(args: argparse.Namespace) -> int:
         print("并发上限至少为 1", file=os.sys.stderr)
         return 2
     cwd = Path.cwd().resolve()
+    active = {str(path.resolve()) for path in args.active}
+    passed = {str(path.resolve()) for path in args.passed}
     queue = []
     briefs = set()
     try:
@@ -372,14 +463,19 @@ def cmd_pool(args: argparse.Namespace) -> int:
             plan = result["plan"]
             if plan["location"] != str(cwd) or plan["brief"] in briefs:
                 raise ValueError(f"{path} 的项目不匹配或 brief 重复")
+            state = json.loads(selection_path(Path(plan["brief"])).read_text(encoding="utf-8"))
+            if not isinstance(state, dict) or state.get("locked") != digest(plan):
+                raise ValueError(f"{path} 不是本轮锁定计划，请重新列候选并选择")
+            if plan["brief"] not in active | passed:
+                text = Path(plan["brief"]).read_text(encoding="utf-8")
+                if state["brief"] != digest(text):
+                    raise ValueError(f"{path} 的 brief 已变化，请重新列候选并选择")
             briefs.add(plan["brief"])
             queue.append(plan)
     except (OSError, ValueError, TypeError, KeyError) as error:
         print(f"无法生成派发队列：{error}", file=os.sys.stderr)
         return 1
 
-    active = {str(path.resolve()) for path in args.active}
-    passed = {str(path.resolve()) for path in args.passed}
     if (active | passed) - briefs or active & passed or len(active) > args.j:
         print("请核对池中 brief 的状态与并发上限", file=os.sys.stderr)
         return 2
@@ -405,11 +501,12 @@ def add_common_plan_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--orchestrator", metavar="HOST:MODEL")
     p.add_argument("--named", nargs="*", metavar="ENTRY/HARNESS")
     p.add_argument("--harness", choices=list(HARNESSES) + ["claude", "opencode"])
-    p.add_argument("--pane", action="store_true")
+    p.add_argument("--pane", action="store_true", default=None)
+    p.add_argument("--model-name", help="按短名找合格入口，多个完整 ID 时暂停")
     p.add_argument("--model")
     p.add_argument("--variant")
     p.add_argument("--refresh", action="store_true", help="强制刷新 .dispatch/catalog.json")
-    p.add_argument("--max-age", type=int, default=3600, help="自动复用未过期目录的秒数（默认 3600）")
+    p.add_argument("--max-age", type=int, help="自动复用未过期目录的秒数（默认 3600）")
 
 
 def main() -> int:
@@ -424,7 +521,7 @@ def main() -> int:
     add_common_plan_args(p_sel)
     p_sel.add_argument("--select", nargs=2, required=True, metavar=("ENTRY", "HARNESS"))
     p_sel.add_argument("--reason", required=True)
-    p_sel.add_argument("--out", type=Path, help="将完整选型 JSON 写入文件")
+    p_sel.add_argument("--out", type=Path, help="将本轮计划写入新文件，不覆盖已有文件")
 
     p_pool = sub.add_parser("pool", help="生成 k≥2 的并发池队列与隔离策略")
     p_pool.add_argument("-j", type=int, required=True, metavar="N")

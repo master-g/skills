@@ -1,6 +1,6 @@
 ---
 name: dispatch
-description: 用户调用 /dispatch 时，将边界明确的实施任务外包给异构便宜 worker（无头 CLI、可见窗格或宿主原生子代理），并以确定性门禁独立验收。
+description: 用户调用 /dispatch 时，将边界明确的实施任务外包给异构低成本 worker（默认无头 Pi / OMP，按用户要求使用窗格或原生子代理），并以确定性门禁独立验收。
 license: MIT
 disable-model-invocation: true
 ---
@@ -25,7 +25,7 @@ worker 只做一件事：按 brief 在边界内实施并写报告。
 按需加载后端文档，只读本次选中的入口：
 
 - 无头 `pi` / `omp`：[无头后端](references/headless-worker.md)
-- 可见窗格（Herdr App `hc` / Herdr TUI / `tmux`，覆盖 `pi`/`omp`/`claude`/`codex`/`grok`）：[可见窗格后端](references/pane-worker.md)
+- 可见窗格（Herdr App `hc` / Herdr TUI，覆盖 `pi`/`omp`/`claude`/`codex`/`grok`）：[可见窗格后端](references/pane-worker.md)
 - 宿主原生子代理（Claude Code / OpenCode / Codex App）：[原生子代理指引](references/native-workers.md)
 - `k ≥ 2` 多任务并发与 `git worktree` 隔离：[worker 池](references/pool.md)
 
@@ -69,26 +69,41 @@ worker 只做一件事：按 brief 在边界内实施并写报告。
 
 ## 2. 探测、选型与确认屏
 
-1. **环境探测**：运行 `bash '<skill>/scripts/preflight.sh'`（当次点名加 `--named`）读取 `mux`、`herdrApp`、`clis` 与用户 pairs。
-2. **列候选（自动按需刷新目录）**：对每份 brief 运行：
+**默认只从合格的无头 Pi / OMP 中选择。** 先核对用户要求的入口，再选完整模型 ID。Herdr 可用、存在空闲窗格或宿主支持子代理，都不改变默认入口。除非用户明确要求，编排器不能自行添加窗格、原生入口或点名参数。
+
+1. **环境探测**。运行 `bash '<skill>/scripts/preflight.sh'`，当次点名覆盖 pairs 时加 `--named`。核对 `mux`、`herdrApp`、`clis` 和用户映射。配置顺序为 `DISPATCH_PAIRS`、`FARM_PAIRS`、`~/.config/dispatch/pairs`、`~/.config/farm/pairs`，内置映射仅作参考。
+2. **列候选**。每份 brief 单独运行，在这一步传入全部用户约束。
 
 ```sh
 python3 '<skill>/scripts/plan.py' candidates .dispatch/<task>-brief.md --orchestrator <host:model>
 ```
 
-脚本自动复用或刷新 `.dispatch/catalog.json`（含 `omp` 真实价格与 `pi` 7 档推理），并输出紧凑分组摘要，纯 CLI 场景无需手写 `session.json`；使用原生入口或需声明 `local_image` 取图方式时再传 `--session .dispatch/session.json`。用户点名传 `--named [<entry> <harness>] --model <完整 ID>`，要求可见窗格加 `--pane`，指定档位加 `--variant <档位>`。配置优先级：`DISPATCH_PAIRS` > `FARM_PAIRS` > `~/.config/dispatch/pairs` > `~/.config/farm/pairs` > 按任务选（内置 `pairs` 仅作参考）。
+| 用户要求                                                | 在 candidates 追加                                                                             |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| 普通任务                                                | 不加入口或模型参数。按任务能力、订阅与可比价格从 `groups` 选择                                 |
+| 模型偏好，如「用 Codex gpt-6.3-astra high」             | `--model-name gpt-6.3-astra --variant high`。列出完整 ID，多个供应商或服务身份不清时先确认     |
+| 点名精确 ID 并覆盖映射                                  | `--named --model <完整 ID>`。保留供应商前缀。仅筛选而保留映射时省略 `--named`                  |
+| 限定 Pi 或 OMP                                          | `--harness pi` 或 `--harness omp`。仍默认无头                                                  |
+| 明确要求可见窗格或指定 Codex CLI 等仅能在窗格运行的 CLI | `--pane` 或 `--harness codex`。明确点名组合用 `--named herdr-pane <harness> --model <完整 ID>` |
+| 明确指定宿主原生子代理                                  | `--session .dispatch/session.json --named native <harness> --model <完整 ID>`                  |
 
-3. **锁定计划**：确认入口、模型与理由后落盘：
+`--session` 提供当前项目的完整入口清单，会替代默认入口。使用原生入口或本地图片时，列全本次允许的入口。图片须同时有模型支持和入口 `local_image.method`、`local_image.source` 证据。
+
+脚本按所需后端复用或刷新目录。没有合格无头入口或模型名有歧义时，停下说明 `excluded` 和可用的 `alternatives`，用提问工具等用户选择后重新列候选。只有 `groups` 中的组合能锁定。
+
+3. **锁定计划**。同一 brief 依次执行 `candidates`、`select`。脚本自动从 `.dispatch/<task>-selection.json` 取回请求并复核，使用本轮未占用的输出路径。
 
 ```sh
 python3 '<skill>/scripts/plan.py' select .dispatch/<task>-brief.md \
-  --select <entry> <harness> --model <完整 ID> --reason '<理由>' \
-  --out .dispatch/<task>-plan.json
+  --select headless <pi或omp> --model <候选的完整ID> --reason '<理由>' \
+  --out .dispatch/<task>-<run>-plan.json
 ```
+
+用户指定其他入口时按本轮候选替换 `--select`。只有退出码为 0 且返回本次 `plan` 才继续。重新列候选或锁定失败后停止使用旧计划。请求、brief 或会话能力变化时重新列候选。
 
 4. **并发数**：有 `-j N` 参数取 `min(N, k)` 不再追问；无参数时 `k = 1` 不问，`2 ≤ k ≤ 4` 问「并发 k 个 / 串行」，`k > 4` 问「最多 4 个（推荐）/ 自定义 / 串行」。`k ≥ 2` 按 [worker 池](references/pool.md) 用 `plan.py pool` 调度，Git 仓库内默认启用 `git worktree` 隔离。
 
-5. **确认屏**：一屏列出每个子任务的任务名、项目路径、入口/harness、完整模型 ID、variant、模型来源、理由、隔离方式与并发数。仅请求计划时到此结束。
+5. **确认屏**：一屏列出每个子任务的任务名、项目路径、入口/harness、完整模型 ID、variant、模型来源、理由、隔离方式与并发数。非无头计划说明用户指定的入口或接受的例外。仅请求计划时到此结束。
 
 ### 红线
 
@@ -105,7 +120,7 @@ python3 '<skill>/scripts/plan.py' select .dispatch/<task>-brief.md \
 python3 '<skill>/scripts/gate.py' snapshot --root "$PWD" --out .dispatch/<task>.baseline.json
 ```
 
-2. **启动 worker**：按已落盘的 `plan` 调用对应后端文档的「启动」动作。worker 的 prompt 统一为：
+2. **启动 worker**：按本轮 `plan` 调用对应后端文档的「启动」动作。记录 `selection_id`、实际入口、模型、档位与启动回执。首次启动和返工都核对计划，发现差异即停，换入口先重新选型。worker 的 prompt 统一为：
    `读 <$PWD/.dispatch/<task>-brief.md> 并执行，报告按其中要求落盘`
 3. **等待完成**：等待后端明确的完成信号，不猜结果。等待期间 orchestrator 不改 worker 负责的文件。
 

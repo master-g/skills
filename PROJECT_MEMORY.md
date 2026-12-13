@@ -79,8 +79,8 @@
 
 ## 上次会话
 
-- [2026-12-13] main，dispatch 无头选型评估见 docs/research/2026-12-13-dispatch-headless/。正式技能未改动。仓库版 replay.py 用合成数据重放 34 个场景，结果与本地原型一致，make check 通过。原始请求和窗格挂载证据不全，不能从历史计划统计默认偏好。
+- [2026-12-13] main，dispatch 无头优先已安装。共享副本 15 个文件与仓库一致，Claude Code 和 Antigravity 链接已核对。安装目录 test_dispatch.py 11/11、bash -n 通过，临时 Herdr 夹具重放 docs/research/2026-12-13-dispatch-headless/ 的 34 个场景与 early 预期一致。未启动真实模型。旧副本备份在 ~/.local/state/skills-backups/dispatch-20261213-135324.yB8ZknBG/。
 
 ## 下次运行
 
-- [2026-12-13] dispatch 实施前确认回退、模型点名和原生入口偏好。better-writing 修订版重跑检查入口看分歧是否收敛；初稿修改与主题起草两个入口仍未实跑，也缺不加技能的基线对照。此前待办仍在：Codex 新会话确认用户触发技能不出现在列表、/delusional-prompting 实跑、disco-elysium-narrative「对齐」分支与 Herdr App 实测、show-me-html 同数据新旧图盲选、通栏图窄屏版、slide 两图页图内字偏小、定时驱动图在 slide 与非 Chrome 浏览器的行为
+- [2026-12-13] dispatch 旧计划需重新列候选并用新文件名锁定后入池。better-writing 修订版重跑检查入口看分歧是否收敛；初稿修改与主题起草两个入口仍未实跑，也缺不加技能的基线对照。此前待办仍在：Codex 新会话确认用户触发技能不出现在列表、/delusional-prompting 实跑、disco-elysium-narrative「对齐」分支与 Herdr App 实测、show-me-html 同数据新旧图盲选、通栏图窄屏版、slide 两图页图内字偏小、定时驱动图在 slide 与非 Chrome 浏览器的行为

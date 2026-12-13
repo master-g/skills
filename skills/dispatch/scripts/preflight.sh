@@ -30,6 +30,8 @@ fi
 
 exec python3 -I - "$script_dir" "$mux" "${clis[*]-}" "$outdated" "$self_terminal" "$@" <<'PYTHON'
 import json
+import os
+import subprocess
 import sys
 
 sys.path.insert(0, sys.argv[1])
@@ -42,9 +44,26 @@ herdr_app = None
 if mux == "herdr-app":
     try:
         labels = json.loads(self_terminal)["labels"]
-        herdr_app = {"space": labels["herdr.space"], "tab": labels["herdr.tab"]}
+        if labels["herdr.space"] and labels["herdr.tab"]:
+            herdr_app = {"space": labels["herdr.space"], "tab": labels["herdr.tab"]}
     except (ValueError, KeyError, TypeError):
-        warnings.append("当前终端不在 Herdr App 的窗格里(hc get 读不到 herdr.space/herdr.tab),herdr-pane 入口不可用")
+        pass
+    if not herdr_app:
+        try:
+            listing = subprocess.run(["herdr-app", "ls"], capture_output=True, text=True,
+                                     timeout=5, check=True)
+            tree = json.loads(listing.stdout)
+            herdr_app = next((
+                {"space": space["id"], "tab": tab["id"]}
+                for space in tree.get("spaces") or [] if space.get("id")
+                for tab in space.get("tabs") or [] if tab.get("id")
+                for term in tab.get("terminals") or []
+                if term.get("terminal") == os.environ["HC_TERMINAL_ID"]
+            ), None)
+        except (OSError, subprocess.SubprocessError, ValueError, TypeError, AttributeError, KeyError):
+            pass
+    if not herdr_app:
+        warnings.append("当前终端缺少 Herdr App 的 space/tab，herdr-pane 入口不可用")
 
 if options == ["--named"]:
     kind, path, pairs = "named", None, []

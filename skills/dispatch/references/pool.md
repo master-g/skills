@@ -4,10 +4,10 @@
 
 ## 1. 队列与隔离模式
 
-将每份 brief 的 `plan.py select --out` 结果交给池调度器：
+只提交每份 brief 本轮成功写入的 `plan.py select --out` 文件。保留同目录的 `<task>-selection.json`。池会核对锁定结果和待启动的 brief，拒绝旧轮次或被修改的计划。返工沿用原计划并保持 `--active`，通过后改记 `--passed`。
 
 ```sh
-python3 '<skill>/scripts/plan.py' pool -j <N> .dispatch/<task>-1-plan.json .dispatch/<task>-2-plan.json ...
+python3 '<skill>/scripts/plan.py' pool -j <N> .dispatch/<task>-1-<run>-plan.json .dispatch/<task>-2-<run>-plan.json ...
 ```
 
 每轮用 `--active <brief>` 登记运行中项、用 `--passed <brief>` 登记已通过项，只派发输出的 `ready`。同时运行的 worker 不超过 `max_active`。

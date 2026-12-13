@@ -101,7 +101,8 @@ class DispatchSuite(unittest.TestCase):
         self.assertEqual(len(data["groups"]), 1)
         self.assertIn("demo/fast", data["groups"][0]["models"][0])
 
-        # 选择并落盘 plan JSON
+        # 变更 harness 需重新列候选
+        self.plan("candidates", "--harness", "omp", "--variant", "high")
         plan_file = self.project / ".dispatch/edit-plan.json"
         s = self.py("plan.py", "select", str(self.brief), "--select", "headless", "omp",
                     "--model", "zhipu/glm-5.4", "--variant", "high", "--reason", "便宜且支持高推理",
@@ -126,6 +127,12 @@ class DispatchSuite(unittest.TestCase):
         self.assertEqual(d["source"]["kind"], "user-legacy")
         self.assertEqual(d["groups"][0]["harness"], "omp")
 
+        self.assertTrue(all(g["entry"] == "headless" for g in d["groups"]))
+        lock = ["--select", "headless", "omp", "--model", "zhipu/glm-5.4", "--reason", "test"]
+        self.assertEqual(self.plan("select", *lock)["plan"]["variant"], "high")
+        legacy.write_text("* = omp:glm-5.4\n")
+        self.plan("select", *lock, ok=False)
+
         # --named 优先于固定映射
         r2 = self.py("plan.py", "candidates", str(self.brief), "--orchestrator", "claude:opus",
                      "--named", "headless", "omp", "--model", "zhipu/glm-5.4")
@@ -143,6 +150,132 @@ class DispatchSuite(unittest.TestCase):
         self.assertEqual((out["mux"], out["herdrApp"]), ("herdr-app", {"space": "sp1", "tab": "tb1"}))
         self.assertEqual(out["pairsSource"], "builtin")
         self.assertEqual(out["pairs"], [])
+
+    def plan(self, action, *args, ok=True, env=None):
+        r = self.py("plan.py", action, str(self.brief), *args, env=env)
+        self.assertEqual(r.returncode, 0 if ok else 1, r.stderr + r.stdout)
+        return json.loads(r.stdout)
+
+    def app(self, labels=True):
+        hc = self.bin / "hc"
+        data = {"labels": {"herdr.space": "s", "herdr.tab": "b"}} if labels else {}
+        hc.write_text(f"#!/bin/sh\necho '{json.dumps(data)}'\n")
+        hc.chmod(0o755)
+        return {**self.env, "HC_TERMINAL_ID": "mock"}
+
+    def test_headless_before_model_and_explicit_pane(self):
+        self.install_omp({"models": [{"selector": "demo/m", "input": ["text"], "thinking": ["high"]}]})
+        env = self.app()
+        for mux in ("none", "tmux", "herdr", "herdr-app"):
+            data = self.plan("candidates", "--mux", mux, "--full", env=env)
+            self.assertEqual([(c["entry"], c["model"]) for c in data["candidates"]], [("headless", "demo/m")])
+        pane = ["--select", "herdr-pane", "omp", "--model", "demo/m", "--reason", "test"]
+        self.plan("select", *pane, ok=False, env=env)
+        self.plan("select", *pane, "--pane", ok=False, env=env)
+        self.plan("candidates", "--pane", "--mux", "herdr", ok=False)
+        self.plan("candidates", "--pane", "--variant", "high", env=env)
+        p = self.plan("select", *pane, env=env)["plan"]
+        self.assertEqual((p["entry"], p["variant"]), ("herdr-pane", "high"))
+        self.assertEqual(p["herdrApp"], {"space": "s", "tab": "b"})
+        self.plan("select", *pane, ok=False, env=self.app(False))
+        self.plan("candidates", "--pane", ok=False, env=env)
+        fallback = self.bin / "herdr-app"
+        tree = {"spaces": [{"id": "s", "tabs": [{"id": "b", "terminals": [{"terminal": "mock"}]}]}]}
+        fallback.write_text(f"#!/bin/sh\necho '{json.dumps(tree)}'\n")
+        fallback.chmod(0o755)
+        self.plan("candidates", "--pane", env=env)
+
+    def test_model_preference_and_exact_id(self):
+        self.install_omp({"models": [{"selector": "demo/m", "input": ["text"]}]})
+        env = self.app()
+        codex = self.bin / "codex"
+        codex.write_text("#!/bin/sh\nexit 64\n")
+        codex.chmod(0o755)
+        cache = Path(env["CODEX_HOME"]) / "models_cache.json"
+        cache.parent.mkdir()
+        cache.write_text(json.dumps({"models": [{"slug": "m", "visibility": "list", "input_modalities": ["text"],
+                                                 "supported_reasoning_levels": []}]}))
+        preferred = self.plan("candidates", "--model-name", "m", "--full", env=env)
+        self.assertEqual([c["model"] for c in preferred["candidates"]], ["demo/m"])
+        self.plan("select", "--select", "headless", "omp", "--model", "demo/m", "--reason", "x", env=env)
+        cli = ["--select", "herdr-pane", "codex", "--model", "m", "--reason", "test"]
+        self.plan("select", *cli, env=env, ok=False)
+        blocked = self.plan("candidates", "--named", "--model", "m", env=env, ok=False)
+        self.assertEqual(blocked["groups"], [])
+        self.assertEqual(blocked["alternatives"][0]["harness"], "codex")
+        pair = self.project / "pairs"
+        pair.write_text("* = codex:m\n")
+        fixed = self.plan("candidates", "--orchestrator", "host:m", ok=False,
+                          env={**env, "DISPATCH_PAIRS": str(pair)})
+        self.assertEqual(fixed["alternatives"][0]["entry"], "herdr-pane")
+        self.plan("candidates", "--harness", "codex", env=env)
+        self.assertEqual(self.plan("select", *cli, env=env)["plan"]["entry"], "herdr-pane")
+        self.install_pi("echo 'provider model thinking images'\necho 'other m yes yes'")
+        ambiguous = self.plan("candidates", "--refresh", "--model-name", "m", ok=False, env=env)
+        self.assertEqual(len(ambiguous["alternatives"]), 2)
+        self.plan("select", "--select", "headless", "omp", "--model", "demo/m", "--reason", "x", ok=False, env=env)
+
+    def test_session_and_image_evidence(self):
+        self.install_omp({"models": [{"selector": "demo/m", "input": ["text", "image"]}]})
+        session = self.brief.parent / "session.json"
+        native = {"entry": "native", "harness": "codex", "launch": "spawn", "completion": "wait",
+                  "models": [{"id": "m"}]}
+        def write(*entries):
+            session.write_text(json.dumps({"scope": str(self.project), "entries": entries}))
+        write(native)
+        args = ["--session", str(session)]
+        blocked = self.plan("candidates", *args, ok=False)
+        self.assertEqual(blocked["alternatives"][0]["entry"], "native")
+        self.plan("candidates", *args, "--harness", "codex", ok=False)
+        self.plan("candidates", *args, "--named", "native", "codex", "--model", "m")
+        self.plan("select", "--select", "native", "codex", "--model", "m", "--reason", "native")
+        self.brief.write_text("# image\n输入类型：local-image\n")
+        head = {"entry": "headless", "harness": "omp", "launch": "run", "completion": "wait"}
+        write(head, native)
+        self.plan("candidates", *args, ok=False)
+        head["local_image"] = {"method": "read", "source": "fixture"}
+        write(head, native)
+        self.plan("candidates", *args)
+        write(head)
+        self.plan("select", "--select", "headless", "omp", "--model", "demo/m", "--reason", "x", ok=False)
+
+    def test_selection_context_and_stale_plan(self):
+        self.install_omp({"models": [{"selector": "demo/m", "input": ["text"], "thinking": ["high"]}]})
+        out = self.brief.parent / "saved.json"
+        args = ["--select", "headless", "omp", "--model", "demo/m", "--reason", "x", "--out", str(out)]
+        self.plan("candidates", "--named", "headless", "omp", "--model", "demo/m", "--variant", "high")
+        p = self.plan("select", *args)["plan"]
+        self.assertEqual((p["variant"], p["source"]["kind"]), ("high", "named"))
+        self.assertEqual(self.py("plan.py", "pool", "-j", "1", str(out)).returncode, 0)
+        self.plan("select", *args, "--variant", "low", ok=False)
+        self.assertTrue(out.exists())
+        self.assertNotEqual(self.py("plan.py", "pool", "-j", "1", str(out)).returncode, 0)
+        self.plan("candidates", "--named", "headless", "omp", "--model", "demo/m", "--variant", "high")
+        fresh = out.with_name("fresh.json")
+        self.plan("select", *args[:-1], str(fresh))
+        self.assertNotEqual(self.py("plan.py", "pool", "-j", "1", str(out)).returncode, 0)
+        self.assertEqual(self.py("plan.py", "pool", "-j", "1", str(fresh)).returncode, 0)
+        self.brief.write_text("# changed\n")
+        self.assertNotEqual(self.py("plan.py", "pool", "-j", "1", str(fresh)).returncode, 0)
+        self.plan("select", *args, ok=False)
+
+    def test_catalog_age_and_scope(self):
+        self.install_omp({"models": [{"selector": "demo/old", "input": ["text"]}]})
+        self.install_pi("touch pi-probed; exit 1")
+        self.plan("candidates", "--harness", "omp")
+        self.assertFalse((self.project / "pi-probed").exists())
+        path = self.brief.parent / "catalog.json"
+        os.utime(path, (1, 1))
+        self.install_omp({"models": [{"selector": "demo/new", "input": ["text"]}]})
+        r = self.plan("candidates", "--harness", "omp", "--max-age", "1", "--full")
+        self.assertEqual(r["candidates"][0]["model"], "demo/new")
+        bundle = json.loads(path.read_text())
+        bundle["harnesses"]["omp"]["observed_at"] = "2000-01-01T00:00:00+00:00"
+        path.write_text(json.dumps(bundle))
+        self.install_omp({"models": [{"selector": "demo/latest", "input": ["text"]}]})
+        changed = self.plan("select", "--select", "headless", "omp", "--model", "demo/latest",
+                            "--reason", "test", ok=False)
+        self.assertIn("候选能力", changed["error"])
 
     def test_headless_atomic_clean_session_dir_and_stall_detection(self):
         fake_pi = self.bin / "pi"

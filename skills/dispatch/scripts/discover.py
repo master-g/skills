@@ -178,29 +178,31 @@ def save_atomic(path: Path, data: dict) -> None:
 def discover_catalog(root: Path, harnesses: list[str] | None = None, max_age: int = 0) -> dict:
     root = root.resolve()
     out_file = root / ".dispatch/catalog.json"
-    if max_age > 0 and out_file.exists():
-        try:
-            existing = json.loads(out_file.read_text(encoding="utf-8"))
-            age = time.time() - out_file.stat().st_mtime
-            if existing.get("scope") == str(root) and age <= max_age:
-                wanted = harnesses or list(HARNESSES)
-                if all(h in existing.get("harnesses", {}) for h in wanted):
-                    return existing
-        except (OSError, ValueError):
-            pass
+    # 按后端复用。刷新某一项时，不能把同文件中的旧目录一起续期。
+    existing_harnesses = {}
+    try:
+        previous = json.loads(out_file.read_text(encoding="utf-8"))
+        if previous.get("scope") == str(root) and isinstance(previous.get("harnesses"), dict):
+            existing_harnesses = previous["harnesses"]
+        modified = out_file.stat().st_mtime
+    except (OSError, ValueError, AttributeError):
+        modified = 0
 
-    existing_harnesses: dict = {}
-    if harnesses and out_file.exists():
-        try:
-            prev = json.loads(out_file.read_text(encoding="utf-8"))
-            if prev.get("scope") == str(root) and isinstance(prev.get("harnesses"), dict):
-                existing_harnesses = prev["harnesses"]
-        except (OSError, ValueError):
-            pass
-
-    target = harnesses or list(HARNESSES)
-    for h in target:
+    now = time.time()
+    changed = False
+    for h in harnesses or HARNESSES:
+        item = existing_harnesses.get(h)
+        if max_age > 0 and isinstance(item, dict) and item.get("scope") == str(root):
+            try:
+                observed = datetime.fromisoformat(item["observed_at"]).timestamp() if "observed_at" in item else modified
+                if now - min(observed, modified) <= max_age:
+                    continue
+            except (TypeError, ValueError, OverflowError):
+                pass
         existing_harnesses[h] = discover_one(h, root)
+        changed = True
+    if not changed:
+        return previous
 
     bundle = {
         "scope": str(root),
