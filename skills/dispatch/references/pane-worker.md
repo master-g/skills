@@ -1,6 +1,6 @@
 # 可见窗格后端（Herdr App / Herdr TUI）
 
-适用于计划入口为 `herdr-pane` 的 `pi`、`omp`、`claude`、`codex`、`grok` CLI 进程。遵循 `SKILL.md`「红线」：`claude` / `codex` / `grok` 只能在可见窗格运行，且每次启动与返工重启前须取得本次外部 CLI 进程的明确确认。
+适用于计划入口为 `herdr-pane` 的 `codex`、`pi`、`omp`、`claude`、`grok` CLI 进程。遵循 `SKILL.md`「红线」：`claude` / `grok` 只能在可见窗格运行，`codex` / `pi` / `omp` 默认走无头、仅在用户显式指定 `--pane` 时进入本入口；`claude` / `codex` / `grok` 每次启动与返工重启前须取得本次外部 CLI 进程的明确确认。
 
 启动前复核可见性。Herdr App 的 space/tab 须与 `plan.herdrApp` 相同。记录实际终端或 pane 标识、挂载结果与就绪状态，返工核对同一标识。
 

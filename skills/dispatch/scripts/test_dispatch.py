@@ -185,35 +185,134 @@ class DispatchSuite(unittest.TestCase):
         fallback.chmod(0o755)
         self.plan("candidates", "--pane", env=env)
 
+    def install_codex(self, models: list[dict], script: str = "#!/bin/sh\nexit 64\n") -> None:
+        p = self.bin / "codex"
+        p.write_text(script, encoding="utf-8")
+        p.chmod(0o755)
+        cache = Path(self.env["CODEX_HOME"]) / "models_cache.json"
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.write_text(json.dumps({"models": models}), encoding="utf-8")
+
+    def install_grok(self, models: dict[str, dict]) -> None:
+        p = self.bin / "grok"
+        p.write_text("#!/bin/sh\nexit 64\n", encoding="utf-8")
+        p.chmod(0o755)
+        cache = Path(self.env["GROK_HOME"]) / "models_cache.json"
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.write_text(json.dumps({"models": models}), encoding="utf-8")
+
     def test_model_preference_and_exact_id(self):
         self.install_omp({"models": [{"selector": "demo/m", "input": ["text"]}]})
         env = self.app()
-        codex = self.bin / "codex"
-        codex.write_text("#!/bin/sh\nexit 64\n")
-        codex.chmod(0o755)
-        cache = Path(env["CODEX_HOME"]) / "models_cache.json"
-        cache.parent.mkdir()
-        cache.write_text(json.dumps({"models": [{"slug": "m", "visibility": "list", "input_modalities": ["text"],
-                                                 "supported_reasoning_levels": []}]}))
+        self.install_grok({"m": {"info": {"context_window": 128000, "reasoning_efforts": []}}})
         preferred = self.plan("candidates", "--model-name", "m", "--full", env=env)
         self.assertEqual([c["model"] for c in preferred["candidates"]], ["demo/m"])
         self.plan("select", "--select", "headless", "omp", "--model", "demo/m", "--reason", "x", env=env)
-        cli = ["--select", "herdr-pane", "codex", "--model", "m", "--reason", "test"]
+        cli = ["--select", "herdr-pane", "grok", "--model", "m", "--reason", "test"]
         self.plan("select", *cli, env=env, ok=False)
         blocked = self.plan("candidates", "--named", "--model", "m", env=env, ok=False)
         self.assertEqual(blocked["groups"], [])
-        self.assertEqual(blocked["alternatives"][0]["harness"], "codex")
+        self.assertEqual(blocked["alternatives"][0]["harness"], "grok")
         pair = self.project / "pairs"
-        pair.write_text("* = codex:m\n")
+        pair.write_text("* = grok:m\n")
         fixed = self.plan("candidates", "--orchestrator", "host:m", ok=False,
                           env={**env, "DISPATCH_PAIRS": str(pair)})
         self.assertEqual(fixed["alternatives"][0]["entry"], "herdr-pane")
-        self.plan("candidates", "--harness", "codex", env=env)
+        self.plan("candidates", "--harness", "grok", env=env)
         self.assertEqual(self.plan("select", *cli, env=env)["plan"]["entry"], "herdr-pane")
         self.install_pi("echo 'provider model thinking images'\necho 'other m yes yes'")
         ambiguous = self.plan("candidates", "--refresh", "--model-name", "m", ok=False, env=env)
         self.assertEqual(len(ambiguous["alternatives"]), 2)
         self.plan("select", "--select", "headless", "omp", "--model", "demo/m", "--reason", "x", ok=False, env=env)
+
+    def test_gpt_routes_to_headless_codex_and_explicit_omp_pi_unlock(self):
+        self.install_codex([
+            {
+                "slug": "gpt-6.3-astra",
+                "visibility": "list",
+                "input_modalities": ["text", "image"],
+                "supported_reasoning_levels": [{"effort": "high"}, {"effort": "ultra"}],
+            },
+            {
+                "slug": "gpt-6.2-sol",
+                "visibility": "list",
+                "input_modalities": ["text", "image"],
+                "supported_reasoning_levels": [{"effort": "medium"}, {"effort": "high"}],
+            },
+        ])
+        self.install_pi(
+            "echo 'provider model context max-out thinking images'\n"
+            "echo 'openai-codex gpt-6.3-astra 272K 128K yes yes'\n"
+            "echo 'openai-codex gpt-6.2-sol 500K 128K yes yes'\n"
+            "echo 'shared glm-5.4 1M 128K yes no'"
+        )
+        self.install_omp({
+            "models": [
+                {"provider": "openai-codex", "kind": "chat", "id": "gpt-6.2-sol",
+                 "selector": "openai-codex/gpt-6.2-sol", "reasoning": True,
+                 "thinking": ["medium", "high"], "input": ["text", "image"]},
+                {"provider": "shared", "kind": "chat", "id": "glm-5.4",
+                 "selector": "shared/glm-5.4", "reasoning": True,
+                 "thinking": ["high"], "input": ["text"]},
+            ]
+        })
+        env = self.app()
+
+        # 1) 普通无参 candidates：GPT 只在 headless/codex，pi/omp 只留非 GPT，并写明过滤原因
+        plain = self.plan("candidates", "--full", env=env)
+        by_h = {g["harness"]: g for g in plain["groups"]}
+        self.assertEqual([g["harness"] for g in plain["groups"]], ["codex", "pi", "omp"])
+        self.assertTrue(all(g["entry"] == "headless" for g in plain["groups"]))
+        self.assertEqual([c["model"] for c in plain["candidates"] if c["harness"] == "codex"],
+                         ["gpt-6.3-astra", "gpt-6.2-sol"])
+        self.assertEqual([c["model"] for c in plain["candidates"] if c["harness"] == "pi"], ["shared/glm-5.4"])
+        self.assertEqual([c["model"] for c in plain["candidates"] if c["harness"] == "omp"], ["shared/glm-5.4"])
+        filtered = {e["harness"]: e for e in plain["excluded"] if e.get("filtered_gpt_models")}
+        self.assertEqual(filtered["pi"]["filtered_gpt_models"], 2)
+        self.assertEqual(filtered["omp"]["filtered_gpt_models"], 1)
+        self.assertIn("--harness omp", filtered["omp"]["error"])
+
+        # 2) 按 GPT 模型名选型（含 codex 原生 ultra 档位）：直接唯一命中 headless/codex，不漂移到 pi 或窗格
+        for mux in ("none", "herdr-app"):
+            c = self.plan("candidates", "--mux", mux, "--model-name", "gpt-6.3-astra", "--variant", "ultra",
+                          "--full", env=env)
+            self.assertEqual([(x["entry"], x["harness"], x["model"]) for x in c["candidates"]],
+                             [("headless", "codex", "gpt-6.3-astra")])
+        locked = self.plan("select", "--select", "headless", "codex", "--model", "gpt-6.3-astra",
+                           "--reason", "默认走 codex 无头", env=env)["plan"]
+        self.assertEqual((locked["entry"], locked["harness"], locked["variant"]), ("headless", "codex", "ultra"))
+
+        # 3) --harness codex 默认无头；显式 --pane 才切 herdr-pane
+        h_codex = self.plan("candidates", "--harness", "codex", "--model-name", "gpt-6.2-sol", "--full", env=env)
+        self.assertEqual(h_codex["candidates"][0]["entry"], "headless")
+        p_codex = self.plan("candidates", "--harness", "codex", "--pane", "--model-name", "gpt-6.2-sol",
+                            "--full", env=env)
+        self.assertEqual(p_codex["candidates"][0]["entry"], "herdr-pane")
+
+        # 4) 显式 --harness omp 解锁公司席位 GPT，并标注 seat_note
+        omp_gpt = self.plan("candidates", "--harness", "omp", "--model-name", "gpt-6.2-sol", "--variant", "high",
+                            "--full", env=env)
+        self.assertEqual(len(omp_gpt["candidates"]), 1)
+        self.assertEqual(omp_gpt["candidates"][0]["harness"], "omp")
+        self.assertIn("公司席位", omp_gpt["candidates"][0]["seat_note"])
+        self.assertIn("OMP公司席位", omp_gpt["groups"][0]["models"][0])
+
+        # 5) 显式 --harness pi 解锁 pi 下的 GPT
+        pi_gpt = self.plan("candidates", "--harness", "pi", "--model-name", "gpt-6.3-astra", "--full", env=env)
+        self.assertEqual([(x["entry"], x["harness"], x["model"]) for x in pi_gpt["candidates"]],
+                         [("headless", "pi", "openai-codex/gpt-6.3-astra")])
+
+        # 6) 跨 harness 相同完整 ID（shared/glm-5.4）必须报歧义暂停，不静默偏到 pi
+        same_id = self.plan("candidates", "--model-name", "glm-5.4", ok=False, env=env)
+        self.assertEqual(same_id["groups"], [])
+        self.assertEqual(len(same_id["alternatives"]), 2)
+
+        # 7) local-image 无需手写 --session，直接命中 headless/codex 并携带 -i 交付证据
+        self.brief.write_text("# 看图\n\n输入类型：local-image\n\n## 目标\n检查截图\n", encoding="utf-8")
+        img_cand = self.plan("candidates", "--full", env=env)
+        self.assertEqual([(x["entry"], x["harness"]) for x in img_cand["candidates"]],
+                         [("headless", "codex"), ("headless", "codex")])
+        self.assertIn("codex exec -i", img_cand["candidates"][0]["input"]["delivery"]["method"])
 
     def test_session_and_image_evidence(self):
         self.install_omp({"models": [{"selector": "demo/m", "input": ["text", "image"]}]})
@@ -312,7 +411,75 @@ class DispatchSuite(unittest.TestCase):
             "--mode", "json", "-c", "--model",
         ])
 
-        # 3) 验证进程组收尾：派生孙进程在 stop 时一并结束，无残留
+        # 4) 验证 codex 无头启动、--image（含空格路径）、thread_id 落盘、-c 精准 resume 与用量解析
+        argv_dump = self.project / "codex-argv.txt"
+        fake_codex = self.bin / "codex"
+        fake_codex.write_text(
+            "#!/bin/sh\n"
+            f'printf "%s\\n" "$@" > "{argv_dump}"\n'
+            'echo \'{"type":"thread.started","thread_id":"019d-test-sid"}\'\n'
+            'echo \'{"type":"item.started","item":{"id":"i1","type":"command_execution"}}\'\n'
+            'echo \'{"type":"item.completed","item":{"id":"i1","type":"command_execution"}}\'\n'
+            'echo \'{"type":"item.completed","item":{"id":"i2","type":"file_change"}}\'\n'
+            'echo \'{"type":"item.completed","item":{"id":"i3","type":"agent_message"}}\'\n'
+            'echo \'{"type":"turn.completed","usage":{"input_tokens":12500,"cached_input_tokens":4000,"output_tokens":350}}\'\n',
+            encoding="utf-8",
+        )
+        fake_codex.chmod(0o755)
+
+        # pi 不接受 --image
+        bad_img = subprocess.run(
+            ["/bin/sh", str(SCRIPTS / "headless.sh"), "run", "--harness", "pi", "--image", "/tmp/a.png", "badimg", "demo/m"],
+            cwd=self.project, env=self.env, text=True, capture_output=True,
+        )
+        self.assertEqual(bad_img.returncode, 64)
+
+        r_cx = subprocess.run(
+            ["/bin/sh", str(SCRIPTS / "headless.sh"), "run", "--harness", "codex",
+             "--thinking", "high", "--json", "--image", "/tmp/shot one.png", "--image", "/tmp/shot2.png",
+             "cx1", "gpt-6.3-astra"],
+            cwd=self.project, env=self.env, text=True, capture_output=True,
+        )
+        self.assertEqual(r_cx.returncode, 0, r_cx.stderr)
+        cx_argv = argv_dump.read_text(encoding="utf-8").splitlines()
+        self.assertEqual(cx_argv[:-1], [
+            "exec", "--approve-for-me", "--skip-git-repo-check",
+            "-m", "gpt-6.3-astra", "-c", "model_reasoning_effort=high",
+            "--json", "-i", "/tmp/shot one.png", "-i", "/tmp/shot2.png",
+        ])
+        self.assertEqual((self.project / ".dispatch/cx1.session").read_text(encoding="utf-8").strip(), "019d-test-sid")
+
+        # gate.py usage 解析 codex exec --json（input 已含 cached，不重复叠加）
+        u_cx = self.py("gate.py", "usage", "--log", str(self.project / ".dispatch/cx1.log"))
+        self.assertEqual(u_cx.returncode, 0, u_cx.stderr)
+        ud_cx = json.loads(u_cx.stdout)
+        self.assertEqual(ud_cx["format"], "codex-exec-json")
+        self.assertEqual(ud_cx["session_id"], "019d-test-sid")
+        self.assertEqual((ud_cx["turns"], ud_cx["tool_calls"]), (1, 2))
+        self.assertEqual(ud_cx["usage"], {"input": 12500, "output": 350, "cache_read": 4000, "cache_write": 0, "total": 12850})
+
+        # -c 返工续接读取 .session 走 codex exec resume <sid>（不用 --last）
+        r_cx_cont = subprocess.run(
+            ["/bin/sh", str(SCRIPTS / "headless.sh"), "run", "--harness", "codex",
+             "--thinking", "high", "--json", "cx1", "gpt-6.3-astra", "-c"],
+            cwd=self.project, env=self.env, text=True, capture_output=True,
+        )
+        self.assertEqual(r_cx_cont.returncode, 0, r_cx_cont.stderr)
+        cx_cont_argv = argv_dump.read_text(encoding="utf-8").splitlines()
+        self.assertEqual(cx_cont_argv[:-1], [
+            "exec", "resume", "--skip-git-repo-check",
+            "-m", "gpt-6.3-astra", "-c", "model_reasoning_effort=high",
+            "--json", "019d-test-sid",
+        ])
+
+        # 缺失 session id 时 -c 直接报错拒绝（不降级 --last）
+        bad_resume = subprocess.run(
+            ["/bin/sh", str(SCRIPTS / "headless.sh"), "run", "--harness", "codex", "cx_missing", "gpt-6.3-astra", "-c"],
+            cwd=self.project, env=self.env, text=True, capture_output=True,
+        )
+        self.assertEqual(bad_resume.returncode, 64)
+
+        # 5) 验证进程组收尾：派生孙进程在 stop 时一并结束，无残留
         marker = str(self.project / "gc-marker")
         fake_pi.write_text(f'#!/bin/sh\nperl -e "sleep 300" "{marker}" &\nperl -e "sleep 300" "{marker}"\n', encoding="utf-8")
         fake_pi.chmod(0o755)

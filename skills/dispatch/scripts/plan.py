@@ -11,8 +11,26 @@ import shutil
 import subprocess
 from uuid import uuid4
 
-from discover import HARNESSES, discover_catalog, save_atomic
+from discover import HARNESSES, HEADLESS_HARNESSES, discover_catalog, save_atomic
 from pair_config import selection_source
+
+
+def is_gpt_model(model_id: str) -> bool:
+    """识别 GPT / Codex 家族模型（默认走 codex 无头，不从 pi/omp 静默选取）。"""
+    provider, sep, name = model_id.rpartition("/")
+    lower_provider = provider.casefold() if sep else ""
+    lower_name = name.casefold()
+    return lower_provider == "openai-codex" or lower_name.startswith("gpt-")
+
+
+def harness_explicitly_selected(harness: str, args: argparse.Namespace, source: dict) -> bool:
+    if args.harness == harness:
+        return True
+    if args.named and len(args.named) == 2 and args.named[1] == harness:
+        return True
+    if "worker" in source and source["worker"].partition(":")[0] == harness:
+        return True
+    return False
 
 
 def read_task(text: str) -> tuple[str, str]:
@@ -46,6 +64,17 @@ def default_cli_entries(mux: str) -> list[dict]:
     entries = [
         {
             "entry": "headless",
+            "harness": "codex",
+            "launch": "headless.sh run --harness codex",
+            "completion": "headless.sh wait",
+            "variant_input": "--thinking <level>",
+            "local_image": {
+                "method": "headless.sh run --harness codex --image <path>（转交 codex exec -i）",
+                "source": "codex exec --help",
+            },
+        },
+        {
+            "entry": "headless",
             "harness": "pi",
             "launch": "headless.sh run",
             "completion": "headless.sh wait",
@@ -68,12 +97,12 @@ def default_cli_entries(mux: str) -> list[dict]:
         else ("herdr agent prompt --wait (idle/done)" if mux == "herdr" else "")
     )
     pane_variants = {
+        "codex": "-c model_reasoning_effort=<level>",
         "pi": "--thinking <level>",
         "omp": "--thinking <level>",
-        "codex": "-c model_reasoning_effort=<level>",
         "grok": None,
     }
-    for harness in ("pi", "omp", "codex", "grok"):
+    for harness in ("codex", "pi", "omp", "grok"):
         if mux in ("herdr", "herdr-app"):
             row = {
                 "entry": "herdr-pane",
@@ -112,7 +141,7 @@ def entry_catalog(row: dict, entry: str, harness: str, bundle: dict | None) -> d
             raise ValueError("缺少" + label)
     if entry == "native" or (entry, harness) == ("herdr-pane", "claude"):
         return row
-    cli_entries = {"herdr-pane": ("pi", "omp", "codex", "grok"), "headless": ("pi", "omp")}
+    cli_entries = {"herdr-pane": ("codex", "pi", "omp", "grok"), "headless": HEADLESS_HARNESSES}
     if harness not in cli_entries.get(entry, ()):
         raise ValueError("不支持该运行位置")
     if not bundle or harness not in bundle.get("harnesses", {}):
@@ -190,6 +219,8 @@ def candidates_for(row: dict, args: argparse.Namespace, source: dict, input_type
     requested_model = fixed_model or args.model
     matched_model = False
     input_rejected = False
+    allow_gpt_on_alt = harness not in ("pi", "omp") or harness_explicitly_selected(harness, args, source)
+    gpt_filtered = 0
     for model in models:
         model_id = model["id"]
         if not isinstance(model_id, str) or not model_id.strip():
@@ -197,6 +228,9 @@ def candidates_for(row: dict, args: argparse.Namespace, source: dict, input_type
         if requested_model and requested_model != model_id:
             continue
         if args.model_name and model_id.rpartition("/")[2] != args.model_name:
+            continue
+        if not allow_gpt_on_alt and is_gpt_model(model_id):
+            gpt_filtered += 1
             continue
         matched_model = True
         levels = model.get("thinking_levels")
@@ -210,7 +244,7 @@ def candidates_for(row: dict, args: argparse.Namespace, source: dict, input_type
             excluded.append({"entry": entry, "harness": harness, "model": model_id, "error": str(error)})
             input_rejected = True
             continue
-        choices.append({
+        choice = {
             "input": evidence,
             "entry": entry,
             "harness": harness,
@@ -221,8 +255,25 @@ def candidates_for(row: dict, args: argparse.Namespace, source: dict, input_type
             "variant_input": variant_input,
             "launch": row["launch"],
             "completion": row["completion"],
+        }
+        if harness == "omp" and is_gpt_model(model_id):
+            choice["seat_note"] = "OMP 公司席位（仅用于公司相关项目）"
+        choices.append(choice)
+    if gpt_filtered:
+        hint = (
+            "GPT 模型默认走 codex 无头；OMP 走公司席位额度，仅在明确指定 --harness omp 时启用"
+            if harness == "omp"
+            else "GPT 模型默认走 codex 无头；仅在明确指定 --harness pi 时从 pi 启用"
+        )
+        excluded.append({
+            "entry": entry,
+            "harness": harness,
+            "filtered_gpt_models": gpt_filtered,
+            "error": hint,
         })
     if not choices and not input_rejected:
+        if gpt_filtered and not matched_model:
+            return []
         if matched_model:
             raise ValueError(f"匹配的模型未公布档位 {variant}")
         raise ValueError(f"目录中没有指定的模型：{args.model or args.model_name}" if args.model or args.model_name else "模型目录为空")
@@ -253,6 +304,8 @@ def compact_groups(choices: list[dict]) -> list[dict]:
             tags.append(f"variant={c['variant']}")
         elif c.get("thinking_levels"):
             tags.append(f"th:{len(c['thinking_levels'])}")
+        if c.get("seat_note"):
+            tags.append("OMP公司席位")
         grouped[key]["models"].append(f"{entry_m} ({','.join(tags)})" if tags else entry_m)
     return list(grouped.values())
 
@@ -262,7 +315,7 @@ def requested_entry(args: argparse.Namespace) -> str:
         if args.pane and args.named[0] != "herdr-pane":
             raise ValueError("--pane 与点名入口冲突")
         return args.named[0]
-    if args.pane or args.harness in ("codex", "grok", "claude"):
+    if args.pane or args.harness in ("grok", "claude"):
         return "herdr-pane"
     return "headless"
 
@@ -327,8 +380,8 @@ def available_choices(args: argparse.Namespace, source: dict, input_type: str, m
     if not primary:
         excluded.append({"entry": entry, "error": "会话清单缺少符合请求的入口"})
     choices = collect(primary)
-    if args.model_name and len({c["model"] for c in choices}) > 1:
-        return [], choices, "同名模型对应多个完整 ID，请确认供应商后重新列候选"
+    if args.model_name and len({(c["harness"], c["model"]) for c in choices}) > 1:
+        return [], choices, "同名模型对应多个入口或完整 ID，请确认 harness 或供应商后重新列候选"
     if choices:
         return choices, [], None
     if entry == "headless" and not args.named:

@@ -12,7 +12,8 @@ import subprocess
 import tempfile
 import time
 
-HARNESSES = ("pi", "omp", "codex", "grok")
+HARNESSES = ("codex", "pi", "omp", "grok")
+HEADLESS_HARNESSES = ("codex", "pi", "omp")
 PI_THINKING_LEVELS = ["off", "minimal", "low", "medium", "high", "xhigh", "max"]
 
 
@@ -128,8 +129,8 @@ def discover_one(harness: str, root: Path) -> dict:
     cache = Path(base) / "models_cache.json"
     source = {"pi": "pi --list-models", "omp": "omp models --json"}.get(harness, str(cache))
     catalog: dict = {
-        "entry": "headless" if harness in ("pi", "omp") else "herdr-pane",
-        "entries": ["headless", "herdr-pane"] if harness in ("pi", "omp") else ["herdr-pane"],
+        "entry": "headless" if harness in HEADLESS_HARNESSES else "herdr-pane",
+        "entries": ["headless", "herdr-pane"] if harness in HEADLESS_HARNESSES else ["herdr-pane"],
         "harness": harness,
         "binary": binary,
         "source": source,

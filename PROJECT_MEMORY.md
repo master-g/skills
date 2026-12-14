@@ -61,6 +61,7 @@
 - [2026-12-08] show-me-html 的 `test_cdp_signal_closes_chrome_and_removes_profile` 偶发失败（HEAD 同样，3 次约 1 次）：失败时有 Chrome 渲染子进程成孤儿留在 TMPDIR 的 profile 上；只在负载 80–160 下观察过，成因未证实，未修
 - [2026-12-12] dispatch 取代 farm 与 setup-farm（用户拍板 D1–D5）：轻量化异构外包 + 确定性门禁，保留 5 CLI × 3 mux 按需拆文档（总文档降 61.5%、单次选型输出降 90.3%），k≥2 Git 仓默认 worktree 隔离与 gate.py SHA-256 越界校验，兼容旧 FARM_PAIRS 与 ~/.config/farm/pairs
 - [2026-12-12] dispatch 实测发现：Herdr App 的 hc 启动 codex 遇新目录「Trust this folder?」时 hc wait 返回 status=null，阻塞在 hc get 的 records["startup/trust"]；Claude subagent.py 的 BASH_WRITE_RE 将 awk >= 与 DateTime<Utc> 误报 13–42 条，越界统一改由 gate.py 兜底
+- [2026-12-14] dispatch 路由边界（用户拍板）：GPT/Codex 默认走 codex 无头（codex exec --approve-for-me）且保留首次启动与返工重启前逐次确认；pi/omp 下的 openai-codex/gpt-* 默认屏蔽，omp 的 GPT 走公司席位仅在显式 --harness omp 时解锁；codex 无头同时补齐 -i 传图与 JSONL 用量（input_tokens 已含 cached，total=input+output）
 
 ## 失败尝试
 
@@ -79,8 +80,8 @@
 
 ## 上次会话
 
-- [2026-12-13] main，dispatch 无头优先已安装。共享副本 15 个文件与仓库一致，Claude Code 和 Antigravity 链接已核对。安装目录 test_dispatch.py 11/11、bash -n 通过，临时 Herdr 夹具重放 docs/research/2026-12-13-dispatch-headless/ 的 34 个场景与 early 预期一致。未启动真实模型。旧副本备份在 ~/.local/state/skills-backups/dispatch-20261213-135324.yB8ZknBG/。
+- [2026-12-14] main，dispatch 完成 GPT 默认走 codex 无头、pi/omp GPT 默认屏蔽与显式解锁、codex exec -i 读图与 JSONL 用量解析改造并同步本机副本。验证：sh -n、bash -n、test_dispatch.py 12/12、真实目录只读烟测 4 组场景及 make check 全部 PASS；未启动真实模型推理进程。
 
 ## 下次运行
 
-- [2026-12-13] dispatch 旧计划需重新列候选并用新文件名锁定后入池。better-writing 修订版重跑检查入口看分歧是否收敛；初稿修改与主题起草两个入口仍未实跑，也缺不加技能的基线对照。此前待办仍在：Codex 新会话确认用户触发技能不出现在列表、/delusional-prompting 实跑、disco-elysium-narrative「对齐」分支与 Herdr App 实测、show-me-html 同数据新旧图盲选、通栏图窄屏版、slide 两图页图内字偏小、定时驱动图在 slide 与非 Chrome 浏览器的行为
+- [2026-12-14] 首次真实跑 headless/codex 返工（-c）时核对 codex exec resume 沙箱继承行为。此前待办仍在：better-writing 修订版检查/初稿/起草实跑与无技能基线、Codex 新会话确认用户触发技能列表、/delusional-prompting 实跑、disco-elysium-narrative「对齐」与 Herdr App 实测、show-me-html 图表/通栏/slide 遗留项

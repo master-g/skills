@@ -239,14 +239,18 @@ def cmd_check(args: argparse.Namespace) -> int:
 
 
 def parse_json_log_usage(log_path: Path) -> dict:
-    """解析 pi / omp --mode json 输出的 JSONL 事件，汇总模型、token、耗时与费用。"""
+    """解析 pi / omp --mode json 或 codex exec --json 的 JSONL 事件，汇总模型、token 与费用。"""
     model = None
+    session_id = None
     turns = 0
     tool_calls = 0
     usage = {"input": 0, "output": 0, "cache_read": 0, "cache_write": 0, "total": 0}
     cost_total = 0.0
     has_cost = False
     seen_ids: set[str] = set()
+    seen_codex_items: set[str] = set()
+    is_codex = False
+    non_tool_items = {"agent_message", "reasoning", "user_message", "plan", None}
 
     for line in log_path.read_text(encoding="utf-8", errors="replace").splitlines():
         line = line.strip()
@@ -257,6 +261,34 @@ def parse_json_log_usage(log_path: Path) -> dict:
         except ValueError:
             continue
         ev_type = ev.get("type")
+        if ev_type == "thread.started":
+            is_codex = True
+            session_id = session_id or ev.get("thread_id")
+            continue
+        if ev_type in ("item.started", "item.completed") and isinstance(ev.get("item"), dict):
+            is_codex = True
+            item = ev["item"]
+            if item.get("type") not in non_tool_items:
+                item_id = item.get("id")
+                if item_id is not None:
+                    key = str(item_id)
+                    if key not in seen_codex_items:
+                        seen_codex_items.add(key)
+                        tool_calls += 1
+                elif ev_type == "item.completed":
+                    tool_calls += 1
+            continue
+        if ev_type == "turn.completed":
+            is_codex = True
+            turns += 1
+            model = model or ev.get("model")
+            u = ev.get("usage")
+            if isinstance(u, dict):
+                usage["input"] += int(u.get("input_tokens") or 0)
+                usage["output"] += int(u.get("output_tokens") or 0)
+                usage["cache_read"] += int(u.get("cached_input_tokens") or 0)
+                usage["cache_write"] += int(u.get("cache_write_input_tokens") or 0)
+            continue
         if ev_type == "tool_execution_start":
             tool_calls += 1
         msg = ev.get("message") if isinstance(ev.get("message"), dict) else None
@@ -280,17 +312,23 @@ def parse_json_log_usage(log_path: Path) -> dict:
                 if isinstance(c, dict) and c.get("total") is not None:
                     cost_total += float(c["total"])
                     has_cost = True
-    if usage["total"] == 0:
+    if is_codex:
+        # Codex 的 input_tokens 已包含 cached_input_tokens，不重复叠加 cache_read
+        usage["total"] = usage["input"] + usage["output"]
+    elif usage["total"] == 0:
         usage["total"] = usage["input"] + usage["output"] + usage["cache_read"] + usage["cache_write"]
-    return {
+    out = {
         "source": str(log_path),
-        "format": "pi-omp-json",
+        "format": "codex-exec-json" if is_codex else "pi-omp-json",
         "model": model,
         "turns": turns,
         "tool_calls": tool_calls,
         "usage": usage,
         "cost_usd": round(cost_total, 6) if has_cost else None,
     }
+    if session_id:
+        out["session_id"] = session_id
+    return out
 
 
 def parse_claude_usage(agent_id: str, root: Path) -> dict:
@@ -374,9 +412,9 @@ def main() -> int:
     p_chk.add_argument("--always-verify", action="store_true")
     p_chk.set_defaults(func=cmd_check)
 
-    p_use = sub.add_parser("usage", help="解析 pi/omp JSON 日志或 Claude Code 子代理转录用量")
+    p_use = sub.add_parser("usage", help="解析 codex/pi/omp JSON 日志或 Claude Code 子代理转录用量")
     grp = p_use.add_mutually_exclusive_group(required=True)
-    grp.add_argument("--log", help="pi/omp --mode json 日志路径")
+    grp.add_argument("--log", help="codex exec --json 或 pi/omp --mode json 日志路径")
     grp.add_argument("--claude-agent", help="Claude Code 子代理 agent ID")
     p_use.add_argument("--root", default=".")
     p_use.set_defaults(func=cmd_usage)
