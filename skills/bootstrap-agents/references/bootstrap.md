@@ -54,9 +54,11 @@ the **source-of-truth file** (always `AGENTS.md`; editing the `@AGENTS.md` point
 - **工作流与陷阱** — CI config for slow steps and build/test variants; `CONTRIBUTING.md`
   and PR templates for approval gates (what needs a human before it runs: push, publish,
   paid CI, production config); scripts that touch shared state. Every entry carries its
-  reason — a rule without a reason reads as arbitrary and gets skipped. New repos
-  legitimately start with only the approval-gate line; the rest accrues from incidents
-  (see [项目记忆维护](maintain.md) → 「怎么写（compound 六步）」).
+  reason — a rule without a reason reads as arbitrary and gets skipped. Keep push gated
+  by default (conservative baseline); for a solo personal repository, ask the user during
+  bootstrap whether to enable auto push/PR/merge once all local gates pass with zero
+  unverified gaps. New repos legitimately start with only the approval-gate line; the rest
+  accrues from incidents (see [项目记忆维护](maintain.md) → 「怎么写（compound 六步）」).
 - **代码风格** — linter/formatter configs (eslint, prettier, ruff, gofmt),
   `.editorconfig`, plus conventions you can see in the existing code.
 - **禁止文件** — generated output, lockfiles, vendored deps, secrets, migration
@@ -80,10 +82,14 @@ Read-only. It reports each required section as 已填写 / 占位符 / 空, chec
 `AGENTS.md` / `CLAUDE.md` / `GEMINI.md` layout consistency, warns when
 `AGENTS.override.md` is present (Codex ignores `AGENTS.md` in the same directory
 while an override exists), gates `AGENTS.md` at 200 lines (`--max-lines`) and
-24,000 bytes (`--max-context-bytes`), and runs the `PROJECT_MEMORY.md` size gate
-(`memory.py check`). Fix every `FAIL` before calling the bootstrap done — a surviving
-placeholder reads as "covered" when it isn't. Exit code 1 means at least one `FAIL`
-(`WARN` does not fail).
+24,000 bytes (`--max-context-bytes`), runs the `PROJECT_MEMORY.md` size gate
+(`memory.py check`), and validates project hook integrity (`.githooks/*` executable bit,
+`.claude/settings.json` / `.codex/hooks.json` JSON validity, missing local scripts,
+explicit `timeout`, Codex `PreToolUse` forbidding `permissionDecision: "allow"`, Codex
+`tool_input.cmd` compatibility, `Stop` hooks checking `stop_hook_active`, and
+cross-client script drift between Claude and Codex). Fix every `FAIL` before calling the
+bootstrap done — a surviving placeholder reads as "covered" when it isn't. Exit code 1
+means at least one `FAIL` (`WARN` does not fail).
 
 ### Step 4: offer a commit hook
 
@@ -91,7 +97,7 @@ The size gate and the removed-entry check only run when someone runs `memory.py 
 A commit hook runs them on every commit. Changing hooks affects every commit in the
 repository, so propose it and edit only after the user agrees.
 
-- The repository already has a hook system (husky, pre-commit, lefthook, a `Makefile`
+- The repository already has a hook system (husky, `.githooks`, pre-commit, lefthook, a `Makefile`
   check target the hook calls): offer to add this command to it. It probes the standard
   skill install roots across Codex, Claude Code, and Antigravity and exits 0 on machines
   where the skill is not installed, so it never blocks a teammate:
@@ -117,18 +123,19 @@ repository, so propose it and edit only after the user agrees.
   ```
 
 - The repository has no hook system: tell the user the option exists and leave it there.
+- **Do not scaffold project-level `PreToolUse` hooks during bootstrap.** Empty or generic hooks add Codex `trusted_hash` approval friction and false prompts on Day 0; promote a repo-specific hook only when a recurring mechanical trap earns it (see [项目记忆维护](maintain.md) → 「把高频机械陷阱晋升为确定性 Hook」).
 
 ### Step 5: upgrade legacy `bootstrap-claude` artifacts
 
 `setup_context.py` proactively detects five kinds of legacy `bootstrap-claude` artifacts on every run and in `--validate`:
 
-| Kind               | What it detects                                                                             | How it upgrades                                                                            |
-| ------------------ | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `context-layout`   | `CLAUDE.md` as real source, `AGENTS.md`/`CLAUDE.md` symlink, or `GEMINI.md` present         | Auto-converged by default `setup_context.py`                                               |
-| `convention-block` | `<!-- bootstrap-claude convention vN -->` marker or unmarked block mentioning the old skill | Marked blocks auto-upgrade; unmarked blocks upgrade with `--upgrade-convention`            |
-| `makefile-checker` | `Makefile` `MEMORY_CHECKER` variable or recipe line pointing to `bootstrap-claude`          | Upgraded with `--upgrade-legacy` to 4-root `wildcard` + empty guard (idempotent)           |
-| `hook-command`     | `.pre-commit-config.yaml`, `lefthook.yml`, `.lefthook.yml`, `.husky/*` calling old path     | Upgraded with `--upgrade-legacy` to 4-root shell probe preserving soft-skip vs strict mode |
-| `stale-reference`  | Remaining `bootstrap-claude` prose/script mentions (e.g. `AGENTS.md` body, `package.json`)  | Reported with `file:line` (`WARN` in `--validate`) for manual update                       |
+| Kind               | What it detects                                                                                        | How it upgrades                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| `context-layout`   | `CLAUDE.md` as real source, `AGENTS.md`/`CLAUDE.md` symlink, or `GEMINI.md` present                    | Auto-converged by default `setup_context.py`                                               |
+| `convention-block` | `<!-- bootstrap-claude convention vN -->` marker or unmarked block mentioning the old skill            | Marked blocks auto-upgrade; unmarked blocks upgrade with `--upgrade-convention`            |
+| `makefile-checker` | `Makefile` `MEMORY_CHECKER` variable or recipe line pointing to `bootstrap-claude`                     | Upgraded with `--upgrade-legacy` to 4-root `wildcard` + empty guard (idempotent)           |
+| `hook-command`     | `.pre-commit-config.yaml`, `lefthook.yml`, `.lefthook.yml`, `.husky/*`, `.githooks/*` calling old path | Upgraded with `--upgrade-legacy` to 4-root shell probe preserving soft-skip vs strict mode |
+| `stale-reference`  | Remaining `bootstrap-claude` prose/script mentions (e.g. `AGENTS.md` body, `package.json`)             | Reported with `file:line` (`WARN` in `--validate`) for manual update                       |
 
 Default `setup_context.py --dir <workspace>` never mutates `Makefile` or hook files on its own; it prints a `legacy:` summary with `[可自动升级]` / `[需手动更新]` entries and the exact `--upgrade-legacy` command. In `--validate`, broken executable `makefile-checker` and `hook-command` entries fail validation (`FAIL`), so a migration cannot pass until hooks and `Makefile` are upgraded:
 

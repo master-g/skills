@@ -23,7 +23,7 @@
 
 1. **筛**：把本次产出过一遍判定问句，留下的通常只有零到三条。
 2. **查重与替换**：同主题已有条目就改写它，不追加第二条；结论被推翻就删旧条，不留「已失效」标记堆在旁边。
-3. **晋升**：一条失败尝试或事实若每次会话都要先知道，或已第二次命中，它是指令而不是记忆——写进根 `AGENTS.md` 的「工作流与陷阱」（做法 + 原因），记忆里删掉。根 `AGENTS.md` 在 Claude Code 压缩后会从磁盘重注入、在 Antigravity 每轮请求前都会重读、在 Codex 启动时稳定注入，是三端共享规则的唯一可靠去处（无 `paths:` 的 `.claude/rules/*.md` 仅 Claude Code 读，`trigger: always_on` 的 `.agents/rules/*.md` 仅 Antigravity 读，仅在工具专属规则时选用）。根文件接近 200 行或 24 KB 时，把模块专属内容搬去子目录文件或 `docs/` 并在「导航」注明路径，给常驻规则腾位置。
+3. **晋升**：一条失败尝试或事实若每次会话都要先知道，或已第二次命中，它是指令而不是记忆——写进根 `AGENTS.md` 的「工作流与陷阱」（做法 + 原因），记忆里删掉。根 `AGENTS.md` 在 Claude Code 压缩后会从磁盘重注入、在 Antigravity 每轮请求前都会重读、在 Codex 启动时稳定注入，是三端共享规则的唯一可靠去处（无 `paths:` 的 `.claude/rules/*.md` 仅 Claude Code 读，`trigger: always_on` 的 `.agents/rules/*.md` 仅 Antigravity 读，仅在工具专属规则时选用）。根文件接近 200 行或 24 KB 时，把模块专属内容搬去子目录文件或 `docs/` 并在「导航」注明路径，给常驻规则腾位置。若该陷阱反复违背且可用命令/路径静态拦截，优先直接晋升为确定性 Hook（见下方「把高频机械陷阱晋升为确定性 Hook」）。
 4. **搬出**：一条长期知识写不进两行时，它已经是文档而不是记忆——搬进 `docs/`（或项目既有的知识目录），记忆里只留一行指针。已完结的旧会话同理压成一行或删除。
 5. **交代去向**：每条从追加节消失的条目，在「上次会话」里写一行 `移出：<条目开头> → <去向>`。同主题的改写不用写。
 
@@ -74,3 +74,28 @@ python3 <skill>/scripts/memory.py check <workspace>/PROJECT_MEMORY.md
 脚本不会自动删追加类条目——盲删最旧的失败尝试丢的正是单位价值最高的内容。
 
 有提交时，提交后 `git status` 里 `PROJECT_MEMORY.md` 没有未提交改动。
+
+## 把高频机械陷阱晋升为确定性 Hook
+
+当同一条仓内机械约束在 `PROJECT_MEMORY.md` 或 `/retro` 中反复被违反，不要继续堆长文字，按四层归属将其下沉为确定性检查：
+
+| 归属层                                        | 适用场景                                                                                      | 放哪里                                                                                       | 四端覆盖与降级                                                        |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| **全局个人配置**（不入仓）                    | 跨仓通用护栏（脏还原保护、防漏调提问工具等）                                                  | 个人 dotfiles（`~/.claude/`、`~/.codex/`）                                                   | 不写进单个项目仓                                                      |
+| **仓内共享 Git Hook**（优先）                 | 提交前静态可判定的约束（生成物防手改、零售资产防入库、记忆门禁）                              | `.githooks/pre-commit` 或 `.pre-commit-config.yaml`                                          | **四端 100% 强制生效**（含 Antigravity 与手动提交）                   |
+| **仓内共享 `PreToolUse` Hook**                | 提交前拦不住、必须在命令执行瞬间阻断的仓内高危操作（如共享真机 `adb` 禁令、证据目录删档保护） | 仓内自包含脚本 `scripts/hooks/*.py`，同步挂入 `.claude/settings.json` 与 `.codex/hooks.json` | Claude 与 Codex 复用同一脚本；Antigravity 靠 `AGENTS.md` 1 行指针降级 |
+| **个人 `.local` / `default.rules`**（不入仓） | 个人机器路径或命令放行白名单（`allow`）                                                       | `.claude/settings.local.json`、`~/.codex/rules/default.rules`                                | 仅本机生效，不混入共享拦截配置                                        |
+
+编写与同步仓内共享 `PreToolUse` / `Stop` Hook 的硬契约：
+
+- **单脚本双端兼容**：同时解析 `tool_input.command`（Claude Code）与 `tool_input.cmd` / `tool_input.input`（Codex），不依赖 `$HOME` 下的个人技能路径，保证空白环境可独立执行。
+- **只拦截不放行**：共享 `PreToolUse` 脚本只返回 `permissionDecision: "deny"` 或 `"ask"`，绝不返回 `"allow"`（Codex 运行时拒绝 `PreToolUse allow`）；`Stop` 脚本必须在入口检查 `stop_hook_active` 以防死循环。
+- **路径解析 fail-closed**：涉及路径判断时解析同命令内的本地变量赋值（`D=...; rm $D/...`），对无法解析的变量、子 shell 或 `..` 保持保守拦截，并配套正反例夹具单测。
+- **幂等跨端同步**：用合并原语一次性更新 `.claude/settings.json` 与 `.codex/hooks.json`（保留既有自定义配置，连续运行两次 0 diff）：
+
+```bash
+python3 <skill>/scripts/setup_context.py --dir <workspace> --sync-hooks scripts/hooks/<guard>.py
+python3 <skill>/scripts/setup_context.py --dir <workspace> --validate
+```
+
+- **同步瘦身 `AGENTS.md`**：规则下沉为硬 Hook 且拒绝理由自带替代命令后，把 `AGENTS.md` 里的长段落压成 1 行边界说明与脚本路径指针，释放上下文预算（200 行 / 24 KB 上限）。

@@ -15,10 +15,10 @@ description: 仅在用户明确要求初始化、修复或升级项目的 AGENTS
 
 任何时候先跑 `python3 <skill>/scripts/setup_context.py --dir <workspace>`，按输出走：
 
-- **旧 `bootstrap-claude` 产物（输出含 `legacy:`）**：主动向用户列出检出的旧产物（旧布局、旧回写约定、`Makefile`、提交钩子或残留引用）。指令文件布局与带标记的旧约定块已自动升级；若仍有可自动升级的 `Makefile` 或提交钩子，征得用户确认（或用户本就要求升级时直接执行）后运行 `python3 <skill>/scripts/setup_context.py --dir <workspace> --upgrade-legacy`，再手工更新剩余 `[需手动更新]` 引用，最后跑 `--validate` 确认旧产物清零。
-- 新目录（`created AGENTS.md from template`，或迁移输出 `migrated:`）：按 [初始化与兼容](references/bootstrap.md) 填真实事实。
+- **旧 `bootstrap-claude` 产物（输出含 `legacy:`）**：主动向用户列出检出的旧产物（旧布局、旧回写约定、`Makefile`、提交钩子含 `.githooks/*` 或残留引用）。指令文件布局与带标记的旧约定块已自动升级；若仍有可自动升级的 `Makefile` 或提交钩子，征得用户确认（或用户本就要求升级时直接执行）后运行 `python3 <skill>/scripts/setup_context.py --dir <workspace> --upgrade-legacy`，再手工更新剩余 `[需手动更新]` 引用，最后跑 `--validate` 确认旧产物清零。
+- 新目录（`created AGENTS.md from template`，或迁移输出 `migrated:`）：按 [初始化与兼容](references/bootstrap.md) 填真实事实。初始化期不预装空壳项目级 `PreToolUse` hooks。
 - 已初始化：看 `convention:` 一行。`latest` 不动；`upgraded` / `end marker added` 已自动升级到最新回写约定（兼容旧 `bootstrap-claude` 标记），输出里列出的旧行若是项目自己写的，补回结束标记之后；`OUTDATED (legacy …)` 先读该节，再加 `--upgrade-convention` 重跑并把打印出的自定义行补回结束标记之后；`unmanaged` 说明项目自写了约定，只报告不改。
-- 会话收尾回写、沉淀经验或压缩记忆：读 [项目记忆维护](references/maintain.md)。回写是提炼不是记录，结束前必须过 `scripts/memory.py check`。
+- 会话收尾回写、沉淀经验、压缩记忆或将反复踩坑的机械规则晋升为仓级确定性 hook：读 [项目记忆维护](references/maintain.md)。回写是提炼不是记录，结束前必须过 `scripts/memory.py check`；需把仓内共享 hook 幂等同步到 `.claude/settings.json` 与 `.codex/hooks.json` 时运行 `python3 <skill>/scripts/setup_context.py --dir <workspace> --sync-hooks [script]`，再用 `--validate` 检查协议与跨端一致性。
 - 两者都要时先指令文件，后记忆。
 
 ## 所有分支共用的不变量

@@ -363,4 +363,116 @@ with tempfile.TemporaryDirectory() as tmp:
     v2 = run_proc(d, "--validate")
     assert v2.returncode == 0 and "WARN" not in v2.stdout and "legacy:" not in v2.stdout, v2.stdout
 
+with tempfile.TemporaryDirectory() as tmp:
+    d = Path(tmp)
+    # .githooks/pre-commit multiline legacy bootstrap-claude check -> FAIL, upgraded idempotently with --upgrade-legacy
+    (d / "AGENTS.md").write_text(BASE + TPL)
+    (d / "CLAUDE.md").write_text("@AGENTS.md\n")
+    (d / "PROJECT_MEMORY.md").write_text(sc.render("PROJECT_MEMORY.template.md", "t"))
+    (d / ".githooks").mkdir()
+    gh = d / ".githooks" / "pre-commit"
+    gh.write_text(
+        "#!/bin/sh\n"
+        'MEMORY_CHECK="$HOME/.claude/skills/bootstrap-claude/scripts/memory.py"\n'
+        'if [ -f "$MEMORY_CHECK" ]; then\n'
+        '    python3 "$MEMORY_CHECK" check PROJECT_MEMORY.md\n'
+        "fi\n"
+    )
+    # non-executable .githooks/pre-commit should also WARN
+    v = run_proc(d, "--validate")
+    assert v.returncode == 1 and ".githooks/pre-commit:2" in v.stdout and "缺少可执行权限" in v.stdout, v.stdout
+    gh.chmod(0o755)
+    run(d, "--upgrade-legacy")
+    gh_t = gh.read_text()
+    assert "bootstrap-claude" not in gh_t and "$HOME/.agents/skills" in gh_t and "exit 0" in gh_t, gh_t
+    v2 = run_proc(d, "--validate")
+    assert v2.returncode == 0 and "WARN" not in v2.stdout, v2.stdout
+    # second upgrade is 0-diff idempotent
+    run(d, "--upgrade-legacy")
+    assert gh.read_text() == gh_t
+
+with tempfile.TemporaryDirectory() as tmp:
+    import json
+    d = Path(tmp)
+    (d / "AGENTS.md").write_text(BASE + TPL)
+    (d / "CLAUDE.md").write_text("@AGENTS.md\n")
+    (d / "PROJECT_MEMORY.md").write_text(sc.render("PROJECT_MEMORY.template.md", "t"))
+
+    # --sync-hooks auto on clean repo with zero hooks -> must NOT create empty configs
+    s0 = run_proc(d, "--sync-hooks")
+    assert s0.returncode == 0 and not (d / ".claude/settings.json").exists() and not (d / ".codex/hooks.json").exists(), s0.stdout
+
+    # Existing custom Claude settings + 1 existing repo hook without timeout -> validate warns timeout + cross-client drift
+    (d / "scripts/hooks").mkdir(parents=True)
+    existing_guard = d / "scripts/hooks/guard-existing.py"
+    existing_guard.write_text(
+        'import json, sys\n'
+        'ti = json.load(sys.stdin).get("tool_input", {})\n'
+        'cmd = ti.get("command") or ti.get("cmd") or ""\n'
+    )
+    (d / ".claude").mkdir()
+    (d / ".claude/settings.json").write_text(json.dumps({
+        "permissions": {"allow": ["Bash(make test)"]},
+        "hooks": {
+            "PreToolUse": [{
+                "matcher": "Bash",
+                "hooks": [{"type": "command", "command": 'python3 "$CLAUDE_PROJECT_DIR/scripts/hooks/guard-existing.py"'}],
+            }]
+        },
+    }, indent=2) + "\n")
+    v = run_proc(d, "--validate")
+    assert v.returncode == 0 and "未显式设置 timeout" in v.stdout and "跨端护栏漂移" in v.stdout, v.stdout
+
+    # --sync-hooks auto syncs existing script to .codex/hooks.json without duplicating Claude entry or losing permissions
+    s1 = run_proc(d, "--sync-hooks")
+    assert s1.returncode == 0 and (d / ".codex/hooks.json").is_file(), s1.stdout + s1.stderr
+    c_cfg = json.loads((d / ".claude/settings.json").read_text())
+    x_cfg = json.loads((d / ".codex/hooks.json").read_text())
+    assert c_cfg["permissions"] == {"allow": ["Bash(make test)"]}
+    assert len(c_cfg["hooks"]["PreToolUse"][0]["hooks"]) == 1
+    assert len(x_cfg["hooks"]["PreToolUse"][0]["hooks"]) == 1
+
+    # Add a second script via --sync-hooks <script>: lossless merge + 2nd run 0-diff idempotent
+    g2 = d / "scripts/hooks/guard-second.py"
+    g2.write_text(
+        'import json, sys\n'
+        'ti = json.load(sys.stdin).get("tool_input", {})\n'
+        'cmd = ti.get("command") or ti.get("cmd") or ""\n'
+    )
+    s2 = run_proc(d, "--sync-hooks", "scripts/hooks/guard-second.py")
+    assert s2.returncode == 0, s2.stderr
+    c_after1 = (d / ".claude/settings.json").read_text()
+    x_after1 = (d / ".codex/hooks.json").read_text()
+    s3 = run_proc(d, "--sync-hooks", "scripts/hooks/guard-second.py")
+    assert s3.returncode == 0 and (d / ".claude/settings.json").read_text() == c_after1 and (d / ".codex/hooks.json").read_text() == x_after1
+    assert len(json.loads(c_after1)["hooks"]["PreToolUse"][0]["hooks"]) == 2
+    assert len(json.loads(x_after1)["hooks"]["PreToolUse"][0]["hooks"]) == 2
+
+    # Reject Codex-incompatible PreToolUse allow script, Stop script without stop_hook_active, and outside-repo script
+    bad_allow = d / "scripts/hooks/bad-allow.py"
+    bad_allow.write_text('print(\'{"hookSpecificOutput":{"permissionDecision":"allow"}}\')\n')
+    assert run_proc(d, "--sync-hooks", "scripts/hooks/bad-allow.py").returncode == 2
+    bad_stop = d / "scripts/hooks/bad-stop.py"
+    bad_stop.write_text('print("{}")\n')
+    assert run_proc(d, "--sync-hooks", "scripts/hooks/bad-stop.py", "--hook-event", "Stop").returncode == 2
+    assert run_proc(d, "--sync-hooks", "/tmp/outside.py").returncode == 2
+
+    # Validate detects missing script, Codex allow violation, Codex missing cmd compat, and Stop missing stop_hook_active
+    (d / ".codex/hooks.json").write_text(json.dumps({
+        "hooks": {
+            "PreToolUse": [{"matcher": "^(Bash|exec)$", "hooks": [
+                {"type": "command", "command": "python3 scripts/hooks/missing.py", "timeout": 5},
+                {"type": "command", "command": "python3 scripts/hooks/bad-allow.py", "timeout": 5},
+            ]}],
+            "Stop": [{"hooks": [
+                {"type": "command", "command": "python3 scripts/hooks/bad-stop.py", "timeout": 5},
+            ]}],
+        }
+    }))
+    v_bad = run_proc(d, "--validate")
+    assert v_bad.returncode == 1
+    assert "引用的脚本不存在" in v_bad.stdout
+    assert "不支持返回 permissionDecision='allow'" in v_bad.stdout
+    assert "未检查 stop_hook_active" in v_bad.stdout
+
 print("test_setup_context: ok")

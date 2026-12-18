@@ -28,6 +28,8 @@ Existing real files are never overwritten — missing sections are appended,
 present content is left untouched.
 """
 import argparse
+import copy
+import json
 import os
 import re
 import sys
@@ -97,6 +99,16 @@ LEGACY_DIRECT_CMD_RE = re.compile(
     r'''(?:python3?(?:\s+-B)?|\$\(PYTHON\))\s+["']?(?:(?:\$HOME|\$\{HOME\}|\$\(HOME\)|~|/[^"'\s]+))'''
     r'''(?:/\.[^/"'\s]+)*/skills/bootstrap-claude/scripts/memory\.py["']?\s+check\s+PROJECT_MEMORY\.md'''
 )
+LEGACY_MULTILINE_SOFT_HOOK_RE = re.compile(
+    r'''^([A-Za-z_][A-Za-z0-9_]*)=["']?(?:(?:\$HOME|\$\{HOME\}|~|/[^"'\s]+))(?:/\.[^/"'\s]+)*/skills/bootstrap-claude/scripts/memory\.py["']?[ \t]*\n'''
+    r'''if\s+\[\s+-f\s+"?\$\1"?\s+\];\s*then[ \t]*\n'''
+    r'''[ \t]*python3?(?:\s+-B)?\s+"?\$\1"?\s+check\s+PROJECT_MEMORY\.md[ \t]*\n'''
+    r'''fi[ \t]*$''',
+    re.M,
+)
+LEGACY_HOOK_VAR_ASSIGN_RE = re.compile(
+    r'''^[ \t]*[A-Za-z_][A-Za-z0-9_]*=["']?(?:(?:\$HOME|\$\{HOME\}|~|/[^"'\s]+))(?:/\.[^/"'\s]+)*/skills/bootstrap-claude/scripts/memory\.py["']?[ \t]*$'''
+)
 LEGACY_MAKE_VAR_RE = re.compile(
     r"^([A-Za-z_][A-Za-z0-9_]*)\s*(\?=|:=|=)\s*[^\n]*bootstrap-claude/scripts/memory\.py\s*$"
 )
@@ -112,9 +124,10 @@ class LegacyFinding(NamedTuple):
 
 def _hook_files(root: Path) -> list:
     files = [root / name for name in HOOK_FILE_NAMES]
-    husky = root / ".husky"
-    if husky.is_dir():
-        files.extend(sorted(husky.iterdir()))
+    for dirname in (".husky", ".githooks"):
+        hdir = root / dirname
+        if hdir.is_dir():
+            files.extend(sorted(hdir.iterdir()))
     return [p for p in files if not p.is_symlink() and p.is_file()]
 
 
@@ -225,7 +238,11 @@ def detect_legacy_artifacts(root: Path) -> list:
         for lineno, line in enumerate(text.splitlines(), start=1):
             if LEGACY_SKILL_NAME not in line:
                 continue
-            if LEGACY_SOFT_HOOK_RE.search(line) or LEGACY_DIRECT_CMD_RE.search(line):
+            if (
+                LEGACY_SOFT_HOOK_RE.search(line)
+                or LEGACY_DIRECT_CMD_RE.search(line)
+                or (LEGACY_HOOK_VAR_ASSIGN_RE.match(line) and LEGACY_MULTILINE_SOFT_HOOK_RE.search(text))
+            ):
                 findings.append(LegacyFinding(
                     "hook-command", rel, lineno, True,
                     "提交钩子硬编码旧 bootstrap-claude/scripts/memory.py 路径",
@@ -316,7 +333,8 @@ def upgrade_legacy_artifacts(root: Path, actions: list) -> None:
         text = path.read_text(encoding="utf-8", errors="replace")
         if LEGACY_SKILL_NAME not in text:
             continue
-        new_text = LEGACY_SOFT_HOOK_RE.sub(lambda _: HOOK_PROBE_SOFT, text)
+        new_text = LEGACY_MULTILINE_SOFT_HOOK_RE.sub(lambda _: HOOK_PROBE_SOFT, text)
+        new_text = LEGACY_SOFT_HOOK_RE.sub(lambda _: HOOK_PROBE_SOFT, new_text)
         new_text = LEGACY_DIRECT_CMD_RE.sub(lambda _: HOOK_PROBE_STRICT, new_text)
         if new_text != text:
             path.write_text(new_text, encoding="utf-8")
@@ -594,6 +612,272 @@ def section_state(body: list) -> str:
     return "已填写"
 
 
+CLAUDE_HOOKS_REL = Path(".claude/settings.json")
+CODEX_HOOKS_REL = Path(".codex/hooks.json")
+DEFAULT_CLAUDE_MATCHER = "Bash"
+DEFAULT_CODEX_MATCHER = "^(Bash|exec|exec_command)$"
+DEFAULT_HOOK_TIMEOUT = 10
+SCRIPT_CMD_RE = re.compile(r'(?:python3?|sh|bash)\s+["\']?([^"\'\s;&|]+(?:\.py|\.sh))["\']?')
+CODEX_PRETOOL_ALLOW_RE = re.compile(r'"permissionDecision"\s*:\s*"allow"')
+
+
+def _extract_hook_script_path(cmd: str, root: Path):
+    """Return resolved Path if hook command invokes a local .py/.sh script, else None."""
+    norm = cmd.replace("$CLAUDE_PROJECT_DIR", str(root)).replace("${CLAUDE_PROJECT_DIR}", str(root))
+    m = SCRIPT_CMD_RE.search(norm)
+    if not m:
+        return None
+    raw = os.path.expanduser(m.group(1))
+    if "$" in raw or "`" in raw:
+        return None
+    p = Path(raw) if os.path.isabs(raw) else (root / raw)
+    return p.resolve(strict=False)
+
+
+def _repo_rel(path: Path, root: Path):
+    try:
+        return path.resolve(strict=False).relative_to(root.resolve()).as_posix()
+    except ValueError:
+        return None
+
+
+def _runner_for(rel: str) -> str:
+    return "python3" if rel.endswith(".py") else "sh"
+
+
+def _iter_config_hook_scripts(cfg_path: Path, root: Path, event_filter=None) -> list:
+    """Return list of (event, rel_script_path) for in-repo scripts referenced by a hook JSON."""
+    if not cfg_path.is_file():
+        return []
+    try:
+        data = json.loads(cfg_path.read_text(encoding="utf-8"))
+    except Exception:
+        return []
+    hooks = data.get("hooks") if isinstance(data, dict) else None
+    if not isinstance(hooks, dict):
+        return []
+    found = []
+    for ev, groups in hooks.items():
+        if event_filter and ev != event_filter:
+            continue
+        if not isinstance(groups, list):
+            continue
+        for grp in groups:
+            if not isinstance(grp, dict):
+                continue
+            for h in (grp.get("hooks") or []):
+                if not isinstance(h, dict):
+                    continue
+                sp = _extract_hook_script_path(str(h.get("command", "")), root)
+                if sp is not None:
+                    rel = _repo_rel(sp, root)
+                    if rel is not None:
+                        found.append((ev, rel))
+    return found
+
+
+def validate_project_hooks(root: Path) -> list:
+    """Read-only structural, protocol, and cross-client drift checks for project hooks (Rule Set A)."""
+    checks = []
+    githooks_dir = root / ".githooks"
+    if githooks_dir.is_dir():
+        for hf in sorted(githooks_dir.iterdir()):
+            if hf.is_file() and not hf.is_symlink() and not os.access(hf, os.X_OK):
+                checks.append(("WARN", f".githooks/{hf.name}: 缺少可执行权限（运行 chmod +x）"))
+
+    claude_scripts = set()
+    codex_scripts = set()
+
+    for label, rel_cfg, bucket in (
+        ("claude", CLAUDE_HOOKS_REL, claude_scripts),
+        ("codex", CODEX_HOOKS_REL, codex_scripts),
+    ):
+        cfg = root / rel_cfg
+        if not cfg.is_file():
+            continue
+        try:
+            data = json.loads(cfg.read_text(encoding="utf-8"))
+        except Exception as e:
+            checks.append(("FAIL", f"{rel_cfg.as_posix()}: JSON 解析失败 ({e})"))
+            continue
+        if not isinstance(data, dict):
+            checks.append(("FAIL", f"{rel_cfg.as_posix()}: 根节点应为 JSON 对象"))
+            continue
+        hooks = data.get("hooks")
+        if hooks is None:
+            continue
+        if not isinstance(hooks, dict):
+            checks.append(("FAIL", f"{rel_cfg.as_posix()}: hooks 字段应为对象"))
+            continue
+        for ev, groups in hooks.items():
+            if not isinstance(groups, list):
+                checks.append(("FAIL", f"{rel_cfg.as_posix()}: hooks.{ev} 应为数组"))
+                continue
+            for grp in groups:
+                if not isinstance(grp, dict) or not isinstance(grp.get("hooks"), list):
+                    checks.append(("FAIL", f"{rel_cfg.as_posix()}: hooks.{ev} 条目缺少 hooks 数组"))
+                    continue
+                for h in grp["hooks"]:
+                    if not isinstance(h, dict):
+                        checks.append(("FAIL", f"{rel_cfg.as_posix()}: hooks.{ev} 处理项应为对象"))
+                        continue
+                    cmd = str(h.get("command", "")).strip()
+                    if not cmd:
+                        checks.append(("FAIL", f"{rel_cfg.as_posix()}: hooks.{ev} 存在空 command"))
+                        continue
+                    if "timeout" not in h:
+                        checks.append(("WARN", f"{rel_cfg.as_posix()}: hooks.{ev} ({cmd[:60]}) 未显式设置 timeout"))
+                    sp = _extract_hook_script_path(cmd, root)
+                    if sp is None:
+                        continue
+                    rel_sp = _repo_rel(sp, root)
+                    display = rel_sp or str(sp)
+                    if not sp.is_file():
+                        checks.append(("FAIL", f"{rel_cfg.as_posix()}: 引用的脚本不存在 ({display})"))
+                        continue
+                    if rel_sp is not None:
+                        bucket.add((ev, rel_sp))
+                    src_txt = sp.read_text(encoding="utf-8", errors="replace")
+                    if label == "codex" and ev == "PreToolUse" and CODEX_PRETOOL_ALLOW_RE.search(src_txt):
+                        checks.append(("FAIL", f"{rel_cfg.as_posix()}: Codex PreToolUse 不支持返回 permissionDecision='allow' ({display})"))
+                    if label == "codex" and ev == "PreToolUse" and "tool_input" in src_txt and 'get("command"' in src_txt and '"cmd"' not in src_txt:
+                        checks.append(("WARN", f"{rel_cfg.as_posix()}: {display} 仅读取 tool_input.command，未兼容 Codex tool_input.cmd"))
+                    if ev == "Stop" and "stop_hook_active" not in src_txt:
+                        checks.append(("FAIL", f"{rel_cfg.as_posix()}: Stop hook {display} 未检查 stop_hook_active（存在死循环风险）"))
+
+    only_claude = sorted(f"{ev}:{p}" for ev, p in (claude_scripts - codex_scripts))
+    only_codex = sorted(f"{ev}:{p}" for ev, p in (codex_scripts - claude_scripts))
+    if only_claude:
+        checks.append((
+            "WARN",
+            f"跨端护栏漂移: .claude/settings.json 挂载了仓内脚本 ({', '.join(only_claude)})，但 .codex/hooks.json 未同步 — 可运行 --sync-hooks 同步",
+        ))
+    if only_codex:
+        checks.append((
+            "WARN",
+            f"跨端护栏漂移: .codex/hooks.json 挂载了仓内脚本 ({', '.join(only_codex)})，但 .claude/settings.json 未同步 — 可运行 --sync-hooks 同步",
+        ))
+    return checks
+
+
+def merge_hooks_json_lossless(existing: dict, event_name: str, matcher, hook_entry: dict, root: Path, script_rel: str) -> tuple:
+    """Losslessly merge a project hook entry into Claude/Codex hook JSON without duplicating or
+    overwriting existing entries. Returns (new_obj, changed)."""
+    obj = copy.deepcopy(existing) if isinstance(existing, dict) else {}
+    hooks = obj.setdefault("hooks", {})
+    groups = hooks.setdefault(event_name, [])
+    target_cmd = hook_entry["command"].strip()
+
+    # Already registered anywhere under this event for the same script or exact command?
+    for grp in groups:
+        if not isinstance(grp, dict):
+            continue
+        for h in (grp.get("hooks") or []):
+            if not isinstance(h, dict):
+                continue
+            cmd = str(h.get("command", "")).strip()
+            if cmd == target_cmd:
+                return obj, False
+            sp = _extract_hook_script_path(cmd, root)
+            if sp is not None and _repo_rel(sp, root) == script_rel:
+                return obj, False
+
+    for grp in groups:
+        if isinstance(grp, dict) and grp.get("matcher") == matcher:
+            grp.setdefault("hooks", []).append(copy.deepcopy(hook_entry))
+            return obj, True
+
+    new_grp = {"hooks": [copy.deepcopy(hook_entry)]}
+    if matcher is not None:
+        new_grp = {"matcher": matcher, "hooks": [copy.deepcopy(hook_entry)]}
+    groups.append(new_grp)
+    return obj, True
+
+
+def _write_json_atomic(path: Path, obj: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.tmp.{os.getpid()}")
+    tmp.write_text(json.dumps(obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def sync_project_hooks(root: Path, targets: list, default_event: str, timeout: int, actions: list) -> int:
+    """Idempotently sync in-repo hook script(s) across .claude/settings.json and .codex/hooks.json.
+    Returns 0 on success, 2 on validation error (fail-closed)."""
+    pairs = []  # list of (event_name, rel_script_path)
+    if targets == ["auto"]:
+        seen = set()
+        for cfg_rel in (CLAUDE_HOOKS_REL, CODEX_HOOKS_REL):
+            for ev, rel in _iter_config_hook_scripts(root / cfg_rel, root):
+                if (ev, rel) not in seen:
+                    seen.add((ev, rel))
+                    pairs.append((ev, rel))
+        if not pairs:
+            actions.append("hooks: 未检测到已挂载的仓内脚本，保持现状（不生成空壳 hook 配置）")
+            return 0
+    else:
+        for raw in targets:
+            p = Path(raw)
+            sp = (p if p.is_absolute() else (root / p)).resolve(strict=False)
+            rel = _repo_rel(sp, root)
+            if rel is None:
+                print(f"ERROR: --sync-hooks 只接受仓库内脚本路径（拒绝仓外路径）: {raw}", file=sys.stderr)
+                return 2
+            if not sp.is_file():
+                print(f"ERROR: --sync-hooks 脚本不存在: {rel}", file=sys.stderr)
+                return 2
+            pairs.append((default_event, rel))
+
+    # Pre-validate all target scripts before touching any file
+    for ev, rel in pairs:
+        src_txt = (root / rel).read_text(encoding="utf-8", errors="replace")
+        if ev == "PreToolUse" and CODEX_PRETOOL_ALLOW_RE.search(src_txt):
+            print(
+                f"ERROR: {rel} 返回 permissionDecision='allow'，Codex PreToolUse 运行时不支持 allow；"
+                "共享拦截脚本只应返回 deny/ask（放行白名单请放个人 .local 或 ~/.codex/rules/default.rules）。",
+                file=sys.stderr,
+            )
+            return 2
+        if ev == "Stop" and "stop_hook_active" not in src_txt:
+            print(
+                f"ERROR: Stop hook {rel} 未检查 stop_hook_active，拒绝同步以防死循环。",
+                file=sys.stderr,
+            )
+            return 2
+
+    claude_path = root / CLAUDE_HOOKS_REL
+    codex_path = root / CODEX_HOOKS_REL
+    try:
+        claude_obj = json.loads(claude_path.read_text(encoding="utf-8")) if claude_path.is_file() else {}
+        codex_obj = json.loads(codex_path.read_text(encoding="utf-8")) if codex_path.is_file() else {}
+    except Exception as e:
+        print(f"ERROR: 现有 hook JSON 解析失败，拒绝覆盖: {e}", file=sys.stderr)
+        return 2
+
+    claude_changed = False
+    codex_changed = False
+    for ev, rel in pairs:
+        runner = _runner_for(rel)
+        c_matcher = DEFAULT_CLAUDE_MATCHER if ev == "PreToolUse" else None
+        x_matcher = DEFAULT_CODEX_MATCHER if ev == "PreToolUse" else None
+        c_entry = {"type": "command", "command": f'{runner} "$CLAUDE_PROJECT_DIR/{rel}"', "timeout": timeout}
+        x_entry = {"type": "command", "command": f"{runner} {rel}", "timeout": timeout}
+        claude_obj, c_chg = merge_hooks_json_lossless(claude_obj, ev, c_matcher, c_entry, root, rel)
+        codex_obj, x_chg = merge_hooks_json_lossless(codex_obj, ev, x_matcher, x_entry, root, rel)
+        claude_changed = claude_changed or c_chg
+        codex_changed = codex_changed or x_chg
+
+    if claude_changed:
+        _write_json_atomic(claude_path, claude_obj)
+        actions.append(f"hooks: 已无损更新 {CLAUDE_HOOKS_REL.as_posix()}")
+    if codex_changed:
+        _write_json_atomic(codex_path, codex_obj)
+        actions.append(f"hooks: 已无损更新 {CODEX_HOOKS_REL.as_posix()}（Codex 首次加载将提示确认 trusted_hash）")
+    if not claude_changed and not codex_changed:
+        actions.append("hooks: .claude/settings.json 与 .codex/hooks.json 已同步（无变更）")
+    return 0
+
+
 def cmd_validate(
     root: Path,
     max_bytes: int,
@@ -683,6 +967,8 @@ def cmd_validate(
         locs = ", ".join(_loc(f) for f in prose_legacy[:5])
         checks.append(("WARN", f"发现旧 bootstrap-claude 文本引用 ({locs}) — 请手动改用 bootstrap-agents"))
 
+    checks.extend(validate_project_hooks(root))
+
     fails = sum(1 for st, _ in checks if st == "FAIL")
     warns = sum(1 for st, _ in checks if st == "WARN")
     print(f"validate: {root}")
@@ -722,6 +1008,14 @@ def main():
     ap.add_argument("--upgrade-legacy", action="store_true",
                     help="also upgrade recognized legacy bootstrap-claude Makefile and hook entries "
                          "to the 4-root bootstrap-agents probe (idempotent)")
+    ap.add_argument("--sync-hooks", nargs="*", metavar="SCRIPT", default=None,
+                    help="idempotently sync in-repo project hook script(s) across .claude/settings.json "
+                         "and .codex/hooks.json; pass no script (or 'auto') to sync already-registered "
+                         "in-repo scripts without creating empty configs")
+    ap.add_argument("--hook-event", choices=["PreToolUse", "Stop"], default="PreToolUse",
+                    help="hook event used when registering new script(s) via --sync-hooks (default PreToolUse)")
+    ap.add_argument("--hook-timeout", type=int, default=DEFAULT_HOOK_TIMEOUT,
+                    help=f"timeout in seconds for entries added by --sync-hooks (default {DEFAULT_HOOK_TIMEOUT})")
     ap.add_argument("--validate", action="store_true",
                     help="read-only quality check: section fill state, pointer consistency, "
                          "context file line & byte gates, PROJECT_MEMORY.md size gate; exits 1 on any FAIL")
@@ -739,6 +1033,15 @@ def main():
         sys.exit(1)
     if args.validate:
         sys.exit(1 if cmd_validate(root, args.max_bytes, args.max_lines, args.max_context_bytes) else 0)
+    if args.sync_hooks is not None:
+        sync_actions: list = []
+        targets = args.sync_hooks if args.sync_hooks else ["auto"]
+        rc = sync_project_hooks(root, targets, args.hook_event, args.hook_timeout, sync_actions)
+        if rc != 0:
+            sys.exit(rc)
+        for a in sync_actions:
+            print(f"  - {a}")
+        sys.exit(0)
 
     project_name = args.project_name or root.name
     claude = root / "CLAUDE.md"
