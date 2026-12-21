@@ -80,8 +80,8 @@
 
 ## 上次会话
 
-- [2026-12-21] main，新增 reflect 技能（工程仓库走改动复盘、home 与非工程目录走选择复盘）及 scripts/extract_choices.py。验证：test_extract_choices.py ok；本机真实提取 7 天 1082 条、99 个会话、约 4 秒；make check PASS。两支流程都还没有端到端实跑。
+- [2026-12-21] main，新增 reflect 技能并装到本机；在本仓库实跑改动复盘一次：12-14 至 12-21 只有 3 个提交，没有复发过门槛，最接近的是 dispatch 的 harness 列表散落多处（窗口内 1 次，76ccd60 在窗口外）。test_extract_choices.py ok，make check PASS。
 
 ## 下次运行
 
-- [2026-12-21] 首次实跑 /reflect 两支：在一个工程仓库看补丁聚类与前后对比图截图，在 home 看规则门槛是否过严或过松。此前待办仍在：codex exec resume 沙箱继承核对、better-writing 实跑与基线、Codex 新会话确认用户触发技能列表、/delusional-prompting 实跑、disco-elysium-narrative「对齐」与 Herdr App 实测、show-me-html 遗留项
+- [2026-12-21] 实跑 /reflect：在提交更多的工程仓库看补丁聚类与前后对比图截图，在 home 看选择复盘的规则门槛是否过严或过松。此前待办仍在：codex exec resume 沙箱继承核对、better-writing 实跑与基线、Codex 新会话确认用户触发技能列表、/delusional-prompting 实跑、disco-elysium-narrative「对齐」与 Herdr App 实测、show-me-html 遗留项
