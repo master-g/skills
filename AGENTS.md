@@ -2,7 +2,7 @@
 
 - 直接提交到 `main`，提交信息用 conventional commits 格式，scope 写技能名，如 `fix(dispatch): ...`。
 - 技能文档之间按标题名引用章节（「门禁」），不按编号；`make check` 会检查这一条和失效的相对链接，pre-commit 也会跑。
-- 弃用技能用 `make deprecate SKILL=<name>`，再按它打印的提示补完 ARCHIVE.md 和 README.md。
+- 弃用技能用 `make deprecate SKILL=<name>`（从仓库删除并卸载本机副本，历史由 Git 保存），再按它打印的提示删掉 README.md 那一行。
 - 新增或改名技能时同步 README.md 的技能列表。
 
 ## 技术栈
@@ -17,7 +17,7 @@
 
 <!-- 代码放在哪、开工前先读哪份文档、怎么搜（大仓库限定目录或用专用索引工具，而不是全仓 grep）、哪些子目录有自己的 CLAUDE.md / AGENTS.md。单包小仓库写一行即可。 -->
 
-- 每个技能在 `skills/<name>/`，入口 `SKILL.md`，按需有 `references/`、`assets/`、`scripts/`、`evals/`；弃用的在 `skills/deprecated/<name>/ARCHIVE.md`。
+- 每个技能在 `skills/<name>/`，入口 `SKILL.md`，按需有 `references/`、`assets/`、`scripts/`、`evals/`。
 - `README.md` 是技能清单；`Makefile` 收敛所有操作（`make help`）；`scripts/check-skills.mjs` 是文档门禁。
 - `plans/` 是 improve 技能产出的执行计划（索引在 `plans/README.md`）；`docs/plans`、`docs/research` 是更早的计划与调研。
 - `skills/bootstrap-agents/evals/files/**` 下的 CLAUDE.md / AGENTS.md 是 eval 夹具，不是本仓库的指令文件。
@@ -37,7 +37,7 @@
 
 <!-- 每条写做法 + 原因。需用户确认才能做的操作（推送、开 PR、跑付费 CI、改生产配置）；慢命令把输出重定向到文件再选读，不用管道过滤；按改动范围选构建 / 测试变体；检出过旧先同步；踩过的坑及其原因。 -->
 
-- 推送到 origin、`make deprecate`（移动目录并卸载本机技能）须用户明确要求：前者对外可见，后者改本机环境。
+- 推送到 origin、`make deprecate`（删除技能目录并卸载本机技能）须用户明确要求：前者对外可见，后者改本机环境。
 - 仓库里的改动不会自动生效：`~/.claude/skills` 里是副本，改完要 `make install SKILL=<name> SOURCE=.`，否则会话和依赖该技能的构建仍用旧版。
 - pre-commit 跑 lint-staged（prettier）和 `make check`。`make check` 包含 `memory.py check`：从记忆的追加节删了条目却没在「上次会话」写 `移出：` 行，提交会被拦下，报错里有可照抄的那一行。
 - prettier 会重排 Markdown 表格对齐，提交后的 diff 可能比手改的大，这是预期。
@@ -62,7 +62,6 @@
 - `.gitignore` 列出的生成物与本地状态：`node_modules/`、`**/__pycache__/`、`**/dist/`、`.farm/`、`.dispatch/`、`.pi-glla/`、`skills/show-me-html/scenarios/rounds/`。
 - `package-lock.json` 由 npm 生成，不手改。
 - 第三方资产及其许可证只整体更新、不手改：`skills/*/assets/vendor/**`、`skills/mdxcn-term/LICENSE-mdxcn`、`skills/tufte-reader/assets/LICENSE-tufte-css.txt`。
-- `skills/deprecated/**/ARCHIVE.md` 是历史档案，只读。
 
 ## 审查规则
 
@@ -70,7 +69,7 @@
 
 - 无 PR 流程，直接提交 `main`；提交必须通过 pre-commit（prettier + `make check`）。
 - 提交信息 conventional commits，scope 写技能名；跨技能的用 `chore` / `docs`。
-- 新增或改名技能同步 `README.md` 列表；弃用走 `make deprecate` 并补完 ARCHIVE.md 的 description 与 README.md 那一行。
+- 新增或改名技能同步 `README.md` 列表；弃用走 `make deprecate` 并删掉 README.md 那一行。
 - 原创内容 MIT；引入第三方资产时把许可证文件放在资产旁边。
 
 ## 项目记忆 (回写约定)

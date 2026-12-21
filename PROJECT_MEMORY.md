@@ -80,7 +80,7 @@
 
 ## 上次会话
 
-- [2026-12-21] main，新增 reflect 技能并装到本机；在本仓库实跑改动复盘一次：12-14 至 12-21 只有 3 个提交，没有复发过门槛，最接近的是 dispatch 的 harness 列表散落多处（窗口内 1 次，76ccd60 在窗口外）。test_extract_choices.py ok，make check PASS。
+- [2026-12-21] main，删除 skills/deprecated/ 下 6 个弃用技能（bootstrap-claude、farm、setup-farm、holy-shoot、office-hours、sharpen）及 README 对应行；`make deprecate` 改为 git rm 加卸载本机副本，不再留 ARCHIVE.md。plans/、docs/superpowers 里提到这些技能的历史计划保留。make check PASS。
 
 ## 下次运行
 

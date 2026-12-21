@@ -4,8 +4,8 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
-// deprecated 是历史档案；assets 是产出模板，里面的链接指向目标项目的文件
-const SKIP = new Set(["deprecated", "node_modules", "assets"]);
+// assets 是产出模板，里面的链接指向目标项目的文件
+const SKIP = new Set(["node_modules", "assets"]);
 
 function markdownFiles(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {

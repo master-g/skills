@@ -41,16 +41,14 @@ check: ## 检查技能文档的交叉引用和项目记忆门禁（失效链接�
 	node scripts/check-skills.mjs
 	python3 -B skills/bootstrap-agents/scripts/memory.py check PROJECT_MEMORY.md
 
-deprecate: ## 归档并卸载指定技能（需要 SKILL=<name>）
+deprecate: ## 从仓库删除并卸载指定技能，历史由 Git 保存（需要 SKILL=<name>）
 	@test -n "$(SKILL)" || { echo "错误: 请指定 SKILL=<name>" >&2; exit 2; }
 	@test -f "skills/$(SKILL)/SKILL.md" || { echo "错误: skills/$(SKILL)/SKILL.md 不存在" >&2; exit 2; }
-	@test ! -e "skills/deprecated/$(SKILL)" || { echo "错误: skills/deprecated/$(SKILL) 已存在" >&2; exit 2; }
-	mkdir -p skills/deprecated
-	mv "skills/$(SKILL)" "skills/deprecated/$(SKILL)"
-	mv "skills/deprecated/$(SKILL)/SKILL.md" "skills/deprecated/$(SKILL)/ARCHIVE.md"
-	perl -pi -e 'print "deprecated: true\n" if /^description:/ && !$$seen++' "skills/deprecated/$(SKILL)/ARCHIVE.md"
+	@test ! -d "skills/$(SKILL)/scripts" || echo "注意: $(SKILL) 包含 scripts/，请检查外部仓库的 Makefile、pre-commit 钩子与指令文件是否仍硬编码旧路径。"
+	@# 不加 -f：技能目录有未提交改动时 git rm 会拒绝，避免丢掉改动
+	git rm -rq "skills/$(SKILL)"
+	@test ! -e "skills/$(SKILL)" || echo "注意: skills/$(SKILL) 里还有未跟踪文件，确认后手工删除。"
 	-$(NPX) skills remove "$(SKILL)" -g -y
 	@# skills remove 不清理部分代理目录里的链接（含 pi、agy 的两层目录），卸载后它们指向已删除的目录
 	-find "$$HOME"/.*/skills "$$HOME"/.pi/agent/skills "$$HOME"/.gemini/*/skills -maxdepth 1 -name "$(SKILL)" -type l ! -exec test -e {} \; -print -delete 2>/dev/null
-	@echo "还需手工完成: ARCHIVE.md 的 description 改为以 DEPRECATED 开头并写明原因和替代技能；正文顶部加历史档案说明；更新 README.md 里 $(SKILL) 那一行。"
-	@test ! -d "skills/deprecated/$(SKILL)/scripts" || echo "注意: $(SKILL) 包含 scripts/，请检查外部仓库的 Makefile、pre-commit 钩子与指令文件是否仍硬编码旧路径。"
+	@echo "还需手工完成: 删掉 README.md 里 $(SKILL) 那一行，并清理其他技能文档对它的引用。"
