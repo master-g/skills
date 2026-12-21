@@ -167,9 +167,9 @@ $2"
       IFS="$old_ifs"
     fi
     if [ -n "$cont" ]; then
-      set -- "$@" "$codex_sid" "$prompt"
+      set -- "$@" -- "$codex_sid" "$prompt"
     else
-      set -- "$@" "$prompt"
+      set -- "$@" -- "$prompt"
     fi
   else
     set -- -p --session-dir "$(pwd)/$d/sessions/$task"

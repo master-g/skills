@@ -445,8 +445,9 @@ class DispatchSuite(unittest.TestCase):
         self.assertEqual(cx_argv[:-1], [
             "exec", "--approve-for-me", "--skip-git-repo-check",
             "-m", "gpt-6.3-astra", "-c", "model_reasoning_effort=high",
-            "--json", "-i", "/tmp/shot one.png", "-i", "/tmp/shot2.png",
+            "--json", "-i", "/tmp/shot one.png", "-i", "/tmp/shot2.png", "--",
         ])
+        self.assertTrue(cx_argv[-1].startswith("读 "))
         self.assertEqual((self.project / ".dispatch/cx1.session").read_text(encoding="utf-8").strip(), "019d-test-sid")
 
         # gate.py usage 解析 codex exec --json（input 已含 cached，不重复叠加）
@@ -458,10 +459,10 @@ class DispatchSuite(unittest.TestCase):
         self.assertEqual((ud_cx["turns"], ud_cx["tool_calls"]), (1, 2))
         self.assertEqual(ud_cx["usage"], {"input": 12500, "output": 350, "cache_read": 4000, "cache_write": 0, "total": 12850})
 
-        # -c 返工续接读取 .session 走 codex exec resume <sid>（不用 --last）
+        # -c 返工续接读取 .session 走 codex exec resume ... -- <sid> <prompt>（不用 --last，且 --image 不吞位置参数）
         r_cx_cont = subprocess.run(
             ["/bin/sh", str(SCRIPTS / "headless.sh"), "run", "--harness", "codex",
-             "--thinking", "high", "--json", "cx1", "gpt-6.3-astra", "-c"],
+             "--thinking", "high", "--json", "--image", "/tmp/retry.png", "cx1", "gpt-6.3-astra", "-c"],
             cwd=self.project, env=self.env, text=True, capture_output=True,
         )
         self.assertEqual(r_cx_cont.returncode, 0, r_cx_cont.stderr)
@@ -469,8 +470,9 @@ class DispatchSuite(unittest.TestCase):
         self.assertEqual(cx_cont_argv[:-1], [
             "exec", "resume", "--skip-git-repo-check",
             "-m", "gpt-6.3-astra", "-c", "model_reasoning_effort=high",
-            "--json", "019d-test-sid",
+            "--json", "-i", "/tmp/retry.png", "--", "019d-test-sid",
         ])
+        self.assertTrue(cx_cont_argv[-1].startswith("读 "))
 
         # 缺失 session id 时 -c 直接报错拒绝（不降级 --last）
         bad_resume = subprocess.run(

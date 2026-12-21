@@ -61,7 +61,7 @@
 - [2026-12-08] show-me-html 的 `test_cdp_signal_closes_chrome_and_removes_profile` 偶发失败（HEAD 同样，3 次约 1 次）：失败时有 Chrome 渲染子进程成孤儿留在 TMPDIR 的 profile 上；只在负载 80–160 下观察过，成因未证实，未修
 - [2026-12-12] dispatch 取代 farm 与 setup-farm（用户拍板 D1–D5）：轻量化异构外包 + 确定性门禁，保留 5 CLI × 3 mux 按需拆文档（总文档降 61.5%、单次选型输出降 90.3%），k≥2 Git 仓默认 worktree 隔离与 gate.py SHA-256 越界校验，兼容旧 FARM_PAIRS 与 ~/.config/farm/pairs
 - [2026-12-12] dispatch 实测发现：Herdr App 的 hc 启动 codex 遇新目录「Trust this folder?」时 hc wait 返回 status=null，阻塞在 hc get 的 records["startup/trust"]；Claude subagent.py 的 BASH_WRITE_RE 将 awk >= 与 DateTime<Utc> 误报 13–42 条，越界统一改由 gate.py 兜底
-- [2026-12-14] dispatch 路由边界（用户拍板）：GPT/Codex 默认走 codex 无头（codex exec --approve-for-me）且保留首次启动与返工重启前逐次确认；pi/omp 下的 openai-codex/gpt-* 默认屏蔽，omp 的 GPT 走公司席位仅在显式 --harness omp 时解锁；codex 无头同时补齐 -i 传图与 JSONL 用量（input_tokens 已含 cached，total=input+output）
+- [2026-12-21] dispatch 路由边界（用户拍板）：GPT/Codex 默认走 codex 无头（codex exec --approve-for-me）且保留首次启动与返工重启前逐次确认；pi/omp 下的 openai-codex/gpt-* 默认屏蔽，omp 的 GPT 走公司席位仅在显式 --harness omp 时解锁；codex 无头同时补齐 -i 传图（位置参数前须加 -- 防 -i <FILE>... 吞掉 prompt）与 JSONL 用量（input_tokens 已含 cached，total=input+output）
 
 ## 失败尝试
 
@@ -80,7 +80,7 @@
 
 ## 上次会话
 
-- [2026-12-21] main，reflect「纠正左移」拆成两层：机器判得出的加硬检查（类型/单测/E2E/lint/hook/CI），偏好和约定补前置规则（技能/项目/全局指令，选最窄落点）；各有回放核对，文字落点以 SKILL.md「前置规则」为单一出处。make check PASS，未实跑。
+- [2026-12-21] main，修复 dispatch `headless.sh` 在 `codex exec` / `codex exec resume` 位置参数前缺 `--` 导致 `-i <FILE>...` 吞掉 prompt 的问题，补充 `test_dispatch.py` 回归断言与文档，并 `make install SKILL=dispatch SOURCE=.` 同步本机副本。`python3 skills/dispatch/scripts/test_dispatch.py` 与 `make check` 通过，已本地提交未推送。
 
 ## 下次运行
 

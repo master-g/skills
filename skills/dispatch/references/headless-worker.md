@@ -18,7 +18,7 @@
 - **原子清状态**：`headless.sh run` 会自动清理旧 `.dispatch/<task>.{exit,pid,pgid}`，杜绝漏删引发的假阳性早退。
 - **独立会话隔离**：
   - `pi` / `omp`：脚本自动绑定 `--session-dir <cwd>/.dispatch/sessions/<task>`，`-c` 安全续接当前子任务。
-  - `codex`：首次启动调用 `codex exec --approve-for-me --skip-git-repo-check -m <model> [-c model_reasoning_effort=<level>] [--json] [-i <image>]...`，结束后自动从日志提取 `thread_id` 写入 `.dispatch/<task>.session`；`-c` 读取该文件调用 `codex exec resume <session_id>`（绝不使用 `--last`，缺少 `.session` 时报错退出），保证并发池不串会话。
+  - `codex`：首次启动调用 `codex exec --approve-for-me --skip-git-repo-check -m <model> [-c model_reasoning_effort=<level>] [--json] [-i <image>]... -- <prompt>`（用 `--` 终结 `-i <FILE>...`，避免 prompt 被吞进图片列表），结束后自动从日志提取 `thread_id` 写入 `.dispatch/<task>.session`；`-c` 读取该文件调用 `codex exec resume ... -- <session_id> <prompt>`（绝不使用 `--last`，缺少 `.session` 时报错退出），保证并发池不串会话。
 - **本地图片传递（`codex`）**：`local-image` 任务可重复传入 `--image <绝对路径>`，`headless.sh` 自动转交 `codex exec -i`（`pi`/`omp` 不支持 `--image`，传入会直接报错）。
 - **用量与费用采集**：推荐默认带 `--json`（`pi`/`omp` 启用 `--mode json`，`codex` 启用 `codex exec --json`），结束后用 `python3 '<skill>/scripts/gate.py' usage --log .dispatch/<task>.log` 提取模型/会话 ID、轮次、工具调用数、token 与费用。
 - **worktree 场景**：在 `.dispatch/worktrees/<task>` 目录内运行 `headless.sh`，用 `--brief` 指向主目录或 worktree 内的 brief 绝对路径。
