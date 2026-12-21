@@ -1,0 +1,5 @@
+interface:
+  display_name: "reflect"
+  short_description: "复盘一周：补丁背后的架构根因，或选择背后的规则"
+policy:
+  allow_implicit_invocation: false

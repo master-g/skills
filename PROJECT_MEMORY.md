@@ -80,8 +80,8 @@
 
 ## 上次会话
 
-- [2026-12-14] main，dispatch 完成 GPT 默认走 codex 无头、pi/omp GPT 默认屏蔽与显式解锁、codex exec -i 读图与 JSONL 用量解析改造并同步本机副本。验证：sh -n、bash -n、test_dispatch.py 12/12、真实目录只读烟测 4 组场景及 make check 全部 PASS；未启动真实模型推理进程。
+- [2026-12-21] main，新增 reflect 技能（工程仓库走改动复盘、home 与非工程目录走选择复盘）及 scripts/extract_choices.py。验证：test_extract_choices.py ok；本机真实提取 7 天 1082 条、99 个会话、约 4 秒；make check PASS。两支流程都还没有端到端实跑。
 
 ## 下次运行
 
-- [2026-12-14] 首次真实跑 headless/codex 返工（-c）时核对 codex exec resume 沙箱继承行为。此前待办仍在：better-writing 修订版检查/初稿/起草实跑与无技能基线、Codex 新会话确认用户触发技能列表、/delusional-prompting 实跑、disco-elysium-narrative「对齐」与 Herdr App 实测、show-me-html 图表/通栏/slide 遗留项
+- [2026-12-21] 首次实跑 /reflect 两支：在一个工程仓库看补丁聚类与前后对比图截图，在 home 看规则门槛是否过严或过松。此前待办仍在：codex exec resume 沙箱继承核对、better-writing 实跑与基线、Codex 新会话确认用户触发技能列表、/delusional-prompting 实跑、disco-elysium-narrative「对齐」与 Herdr App 实测、show-me-html 遗留项
