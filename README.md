@@ -39,7 +39,7 @@ npx skills add master-g/skills --skill '*' -g
 - `herdr-app`: find, read, and drive other terminals and agents in the Herdr desktop app, whose terminals run in herdr-core rather than the `herdr` server.
 - `makemake`: consolidate project commands into a documented Makefile.
 - `mdxcn-term`: draw mdxcn-style framed ASCII figures in the terminal, aligned for CJK labels (derived from MIT-licensed [mdxcn](https://github.com/keshav-exe/mdxcn)).
-- `reflect`: review the past week — in a code repo, cluster recurring patches, trace architectural root causes and propose structural fixes as large before/after SVG diagrams; elsewhere, mine the user's own decisions across agent sessions into high-precision rules so they stop being asked; the user picks which to adopt.
+- `reflect`: review the past week — in a code repo, cluster recurring patches, trace architectural root causes and propose structural fixes as large before/after SVG diagrams; elsewhere, mine the user's own decisions across agent sessions into high-precision rules so they stop being asked; in both, mistakes the user keeps correcting are shifted left into deterministic checks (types, scripts, hooks, pre-commit); the user picks which to adopt.
 - `send-to-obsidian`: capture and summarize material into an Obsidian inbox.
 - `show-me-html`: create offline-readable HTML explanations using an owned editorial visual system.
 - `storage-price-is-too-damn-high`: survey user-level macOS disk usage and draft a risk-tiered cleanup plan for caches, build artifacts, and large files, using `mole` previews when installed.

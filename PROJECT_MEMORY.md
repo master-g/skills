@@ -80,7 +80,7 @@
 
 ## 上次会话
 
-- [2026-12-21] main，删除 skills/deprecated/ 下 6 个弃用技能（bootstrap-claude、farm、setup-farm、holy-shoot、office-hours、sharpen）及 README 对应行；`make deprecate` 改为 git rm 加卸载本机副本，不再留 ARCHIVE.md。plans/、docs/superpowers 里提到这些技能的历史计划保留。make check PASS。
+- [2026-12-21] main，reflect 加「纠正左移」：用户反复纠正同一类错误时，两支都改为提确定性机制（类型/脚本/hook/pre-commit），回放被纠正的原始产出验证；改动复盘也读本仓库会话里的纠正。make check PASS，未实跑。
 
 ## 下次运行
 
