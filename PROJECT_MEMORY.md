@@ -62,7 +62,7 @@
 - [2026-12-12] dispatch 取代 farm 与 setup-farm（用户拍板 D1–D5）：轻量化异构外包 + 确定性门禁，保留 5 CLI × 3 mux 按需拆文档（总文档降 61.5%、单次选型输出降 90.3%），k≥2 Git 仓默认 worktree 隔离与 gate.py SHA-256 越界校验，兼容旧 FARM_PAIRS 与 ~/.config/farm/pairs
 - [2026-12-12] dispatch 实测发现：Herdr App 的 hc 启动 codex 遇新目录「Trust this folder?」时 hc wait 返回 status=null，阻塞在 hc get 的 records["startup/trust"]；Claude subagent.py 的 BASH_WRITE_RE 将 awk >= 与 DateTime<Utc> 误报 13–42 条，越界统一改由 gate.py 兜底
 - [2026-12-21] dispatch 路由边界（用户拍板）：GPT/Codex 默认走 codex 无头（codex exec --approve-for-me）且保留首次启动与返工重启前逐次确认；pi/omp 下的 openai-codex/gpt-* 默认屏蔽，omp 的 GPT 走公司席位仅在显式 --harness omp 时解锁；codex 无头同时补齐 -i 传图（位置参数前须加 -- 防 -i <FILE>... 吞掉 prompt）与 JSONL 用量（input_tokens 已含 cached，total=input+output）
-- [2026-12-25] show-me-html 不集成 pr-lens（三个真实 PR 盲测的建议，待用户拍板）：加图与现有 code-review 页答题得分测不出差别，图反成最难读处；只建议给配方加「没改但受影响的代码」表和「说碰不到要有代码依据」两条，配方尚未改。来源：docs/research/2026-12-25-pr-lens-show-me-html/
+- [2026-12-25] show-me-html 不集成 pr-lens（用户拍板）：加图与现有 code-review 页答题得分测不出差别，图反成最难读处；只给配方加影响表和「说碰不到要有代码依据」两条；只说「分析 PR」不自动出 HTML，与 pr-lens 按交付物分工。来源：docs/research/2026-12-25-pr-lens-show-me-html/
 
 ## 失败尝试
 
@@ -81,8 +81,8 @@
 
 ## 上次会话
 
-- [2026-12-25] main，研究 pr-lens 能否接进 show-me-html 的 PR 评审页，结论、对照数据和落地方案在 docs/research/2026-12-25-pr-lens-show-me-html/README.md；没有改 `skills/show-me-html`。样张三页 `build.py` 0 ERROR 0 WARN，`make check` 通过，本地提交未推送。停在等用户选落地方式。
+- [2026-12-25] main，研究 pr-lens 后给 show-me-html 的 `code-review` 配方加两条规则，SKILL.md 写明与 pr-lens 的分工。glab、hono、requests 按新配方各重做一页，规则都被照做；`test_build` 与 `make check` 通过，本地提交未推送。本机副本还没 `make install`。
 
 ## 下次运行
 
-- [2026-12-25] 按用户的选择改 `skills/show-me-html/references/layouts.md` 的 `code-review` 一节，再重新生成 glab、hono 两页核对。此前待办仍在：实跑 /reflect 看规则门槛、codex exec resume 沙箱继承核对、better-writing 实跑与基线、Codex 新会话确认用户触发技能列表、/delusional-prompting 实跑、disco-elysium-narrative「对齐」与 Herdr App 实测、show-me-html 遗留项
+- [2026-12-25] `make install SKILL=show-me-html SOURCE=.` 后新配方才在会话里生效。此前待办仍在：实跑 /reflect 看规则门槛、codex exec resume 沙箱继承核对、better-writing 实跑与基线、Codex 新会话确认用户触发技能列表、/delusional-prompting 实跑、disco-elysium-narrative「对齐」与 Herdr App 实测、show-me-html 遗留项
