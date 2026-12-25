@@ -1,0 +1,109 @@
+pr	version	reader	grader	Q1a	Q1b	Q2a	Q2b	Q3a	Q3b	Q4a	Q4b	Q5a	Q5b	total	wrong_facts
+glab	base	1	1	1	1	1	1	1	1	1	1	1	1	10	
+glab	base	2	1	1	1	1	1	1	1	1	1	1	1	10	
+glab	base	3	1	1	1	1	1	1	1	1	1	1	1	10	
+glab	A	1	1	1	1	1	1	1	1	1	1	1	1	10	
+glab	A	2	1	1	1	1	1	1	1	1	1	1	1	10	
+glab	A	3	1	1	1	1	1	1	1	1	1	1	1	10	
+glab	B	1	1	1	1	1	1	1	1	1	1	1	1	10	
+glab	B	2	1	1	1	1	1	1	1	1	1	1	1	10	
+glab	B	3	1	1	1	1	1	1	1	1	1	1	1	10	
+glab	C	1	1	1	1	1	1	1	1	1	1	1	1	10	Q2 把 stack 也列为会改变行为的命令；标准答案：stack sync / reorder 显式传分支名，不受影响
+glab	C	2	1	1	1	1	1	1	1	1	1	1	1	10	Q2 把 stack 也列为会改变行为的命令；标准答案：stack sync / reorder 显式传分支名，不受影响
+glab	C	3	1	1	1	1	1	1	1	1	1	1	1	10	Q2 把 stack 也列为会改变行为的命令；标准答案：stack sync / reorder 显式传分支名，不受影响
+glab	T	1	1	1	1	1	1	1	1	1	1	1	1	10	
+glab	T	2	1	1	1	1	1	1	1	1	1	1	1	10	
+glab	T	3	1	1	1	1	1	1	1	1	1	1	1	10	Q1 说「其他情况仍返回找不到 MR」过于笼统：读配置出错、查 fork 非 404 错误等会返回别的错误（其 Q3 自己写对了）
+glab	T	1	2	1	1	1	1	1	1	1	1	1	1	10	
+glab	T	2	2	1	1	1	1	1	1	1	1	1	1	10	
+glab	T	3	2	1	1	1	1	1	1	1	1	1	1	10	Q1 称「其他情况仍返回找不到 MR」过于绝对：读配置失败、非 404 请求错误会返回别的错误（其 Q3 自己写对了）
+glab	C	1	2	1	1	1	1	1	1	1	1	1	1	10	把 stack 列为会随之改变行为的命令；stack sync / reorder 显式传分支名，不走回退（Q2）
+glab	C	2	2	1	1	1	1	1	1	1	1	1	1	10	把 stack 列为会随之改变行为的命令；stack sync / reorder 显式传分支名，不走回退（Q2）
+glab	C	3	2	1	1	1	1	1	1	1	1	1	1	10	把 stack 列为会随之改变行为的命令；stack sync / reorder 显式传分支名，不走回退（Q2）
+glab	B	1	2	1	1	1	1	1	1	1	1	1	1	10	
+glab	B	2	2	1	1	1	1	1	1	1	1	1	1	10	
+glab	B	3	2	1	1	1	1	1	1	1	1	1	1	10	
+glab	A	1	2	1	1	1	1	1	1	1	1	1	1	10	
+glab	A	2	2	1	1	1	1	1	1	1	1	1	1	10	
+glab	A	3	2	1	1	1	1	1	1	1	1	1	1	10	
+glab	base	1	2	1	1	1	1	1	1	1	1	1	1	10	
+glab	base	2	2	1	1	1	1	1	1	1	1	1	1	10	
+glab	base	3	2	1	1	1	1	1	1	1	1	1	1	10	
+requests	base	1	1	1	1	1	0	1	1	1	1	1	1	9	
+requests	base	2	1	1	1	1	0	1	1	1	1	1	1	9	
+requests	base	3	1	1	1	1	0	1	1	1	1	1	1	9	
+requests	C	1	1	1	1	1	0	1	1	1	1	1	1	9	
+requests	C	2	1	1	1	1	0	1	1	1	1	1	1	9	
+requests	C	3	1	1	1	1	0	1	1	1	1	1	1	9	
+requests	T	1	1	1	1	1	0	1	1	1	1	1	1	9	
+requests	T	2	1	1	1	1	0	1	1	1	1	1	1	9	
+requests	T	3	1	1	1	1	0	1	1	1	1	1	1	9	
+requests	T	1	2	1	1	1	0	1	1	1	1	1	1	9	
+requests	T	2	2	1	1	1	0	1	1	1	1	1	1	9	
+requests	T	3	2	1	1	1	0	1	1	1	1	1	1	9	
+requests	C	1	2	1	1	1	0	1	1	1	1	1	1	9	
+requests	C	2	2	1	1	1	0	1	1	1	1	1	1	9	
+requests	C	3	2	1	1	1	0	1	1	1	1	1	1	9	
+requests	base	1	2	1	1	1	0	1	1	1	1	1	1	9	
+requests	base	2	2	1	1	1	0	1	1	1	1	1	1	9	
+requests	base	3	2	1	1	1	0	1	1	1	1	1	1	9	
+hono	base	1	1	1	1	1	1	1	1	0	0	1	1	8	Q1：说首个请求之后再注册会抛错，未限定默认路由器（范围说大，轻微）
+hono	base	2	1	1	1	1	1	0	1	0	0	1	1	7	Q1：说首个请求之后再注册会抛错，未限定默认路由器（范围说大，轻微）
+hono	base	3	1	1	1	1	1	1	1	0	0	1	1	8	
+hono	C	1	1	1	1	1	1	1	1	0	0	1	1	8	
+hono	C	2	1	1	1	1	1	1	1	0	0	1	1	8	
+hono	C	3	1	1	1	1	1	1	1	0	0	1	1	8	
+hono	T	1	1	1	1	1	1	1	1	0	0	1	1	8	
+hono	T	2	1	1	1	1	1	0	1	0	0	1	1	7	
+hono	T	3	1	1	1	1	1	0	1	0	0	1	1	7	
+hono	T	1	2	1	1	1	1	1	1	0	0	1	1	8	
+hono	T	2	2	1	1	1	1	0	1	0	0	1	1	7	
+hono	T	3	2	1	1	1	1	0	1	0	0	1	1	7	
+hono	C	1	2	1	1	1	1	1	1	0	0	1	1	8	
+hono	C	2	2	1	1	1	1	1	1	0	0	1	1	8	
+hono	C	3	2	1	1	1	1	1	1	0	0	1	1	8	
+hono	base	1	2	1	1	1	1	1	1	0	0	1	1	8	
+hono	base	2	2	1	1	1	1	0	1	0	0	1	1	7	
+hono	base	3	2	1	1	1	1	1	1	0	0	1	1	8	
+glab	A-only	1	1	1	0	0	1	1	0	0	0	0	0	3	把 stack（sync / reorder）列为会随回退改变行为；实际它显式传分支名，不受影响
+glab	A-only	2	1	1	0	0	1	1	0	0	0	0	0	3	把 stack（sync / reorder）列为会随回退改变行为；实际它显式传分支名，不受影响（Q5 又据此推断 stack 会拿到错的 MR）
+glab	A-only	3	1	1	0	0	1	1	0	0	0	0	0	3	把 stack（sync / reorder）列为会随回退改变行为；实际它显式传分支名，不受影响
+glab	C-only	1	1	1	0	0	1	1	0	0	0	0	0	3	把 stack（sync / reorder）列为会随回退改变行为；实际它显式传分支名，不受影响
+glab	C-only	2	1	1	0	0	1	1	0	0	0	0	0	3	把 stack（sync / reorder）列为会随回退改变行为；实际它显式传分支名，不受影响
+glab	C-only	3	1	0	0	0	1	1	0	0	0	0	0	2	把 stack（sync / reorder）列为会随回退改变行为；实际它显式传分支名，不受影响
+glab	T-only	1	1	1	1	0	1	1	0	0	0	0	0	4	把 stack（sync / reorder）列为会随回退改变行为；实际它显式传分支名，不受影响
+glab	T-only	2	1	1	0	0	1	1	0	0	0	0	0	3	
+glab	T-only	3	1	0	0	0	0	1	0	0	0	0	0	1	
+glab	T-only	1	2	1	0	0	1	1	0	0	0	0	0	3	把 stack（sync / reorder）算作行为会改变的命令；标准答案是它显式传分支名，不受影响
+glab	T-only	2	2	1	0	0	1	1	0	0	0	0	0	3	
+glab	T-only	3	2	0	0	0	0	1	0	0	0	0	0	1	
+glab	C-only	1	2	1	0	0	1	1	0	0	0	0	0	3	把 stack（sync / reorder）算作行为会改变的命令；标准答案是它显式传分支名，不受影响
+glab	C-only	2	2	1	0	0	1	1	0	0	0	0	0	3	把 stack（sync / reorder）算作行为会改变的命令；标准答案是它显式传分支名，不受影响
+glab	C-only	3	2	0	0	0	1	1	0	0	0	0	0	2	把 stack（sync / reorder）算作行为会改变的命令；标准答案是它显式传分支名，不受影响
+glab	A-only	1	2	1	0	0	1	1	0	0	0	0	0	3	把 stack（sync / reorder）算作行为会改变的命令；标准答案是它显式传分支名，不受影响
+glab	A-only	2	2	1	0	0	1	1	0	0	0	0	0	3	把 stack（sync / reorder）算作行为会改变的命令；标准答案是它显式传分支名，不受影响；Q4 称只要跟踪的远端分支上有 MR 就会选中；实际只在跟踪的是 fork 且 MR 来源项目是该 fork 时才接受
+glab	A-only	3	2	1	0	0	1	1	0	0	0	0	0	3	把 stack（sync / reorder）算作行为会改变的命令；标准答案是它显式传分支名，不受影响
+glab	A-only2	1	1	1	0	0	1	1	0	0	0	0	0	3	Q2 把 stack sync / reorder 说成受影响；标准答案为不受影响（显式传分支名）
+glab	A-only2	2	1	1	0	0	1	1	0	0	0	0	0	3	Q2 把 stack sync / reorder 说成受影响；标准答案为不受影响（显式传分支名）
+glab	A-only2	3	1	1	0	0	1	1	0	0	0	0	0	3	Q2 把 stack sync / reorder 说成受影响；标准答案为不受影响（显式传分支名）
+glab	R-only2	1	1	1	0	1	1	0	0	0	0	1	0	4	
+glab	R-only2	2	1	1	0	1	1	0	0	0	0	1	0	4	
+glab	R-only2	3	1	1	0	1	1	0	0	0	0	1	0	4	
+requests	R	1	1	1	1	1	0	1	1	1	1	1	1	9	
+requests	R	2	1	1	1	1	0	1	1	1	1	1	1	9	
+requests	R	3	1	1	1	1	0	1	1	1	1	1	1	9	
+hono	R	1	1	1	1	1	1	1	1	0	0	1	1	8	
+hono	R	2	1	1	1	1	1	1	1	0	0	1	1	8	
+hono	R	3	1	1	1	1	1	1	1	0	0	1	1	8	
+hono	R	1	2	1	1	1	1	1	1	0	0	1	1	8	
+hono	R	2	2	1	1	1	1	1	1	0	0	1	1	8	
+hono	R	3	2	1	1	1	1	1	1	0	0	1	1	8	
+requests	R	1	2	1	1	1	0	1	1	1	1	1	1	9	
+requests	R	2	2	1	1	1	0	1	1	1	1	1	1	9	
+requests	R	3	2	1	1	1	0	1	1	1	1	1	1	9	
+glab	R-only2	1	2	1	0	1	1	0	0	0	0	1	0	4	
+glab	R-only2	2	2	1	0	1	1	0	0	0	0	1	0	4	
+glab	R-only2	3	2	1	0	1	1	0	0	0	0	1	0	4	
+glab	A-only2	1	2	1	0	0	1	1	0	0	0	0	0	3	Q2 把 stack sync / stack reorder 说成受影响；它们显式传分支名，不受影响
+glab	A-only2	2	2	1	0	0	1	1	0	0	0	0	0	3	Q2 把 stack sync / stack reorder 说成受影响；它们显式传分支名，不受影响
+glab	A-only2	3	2	1	0	0	1	1	0	0	0	0	0	3	Q2 把 stack sync / stack reorder 说成受影响；它们显式传分支名，不受影响
