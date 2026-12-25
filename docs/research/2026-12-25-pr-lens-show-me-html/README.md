@@ -198,4 +198,4 @@ hono 的推荐版另外发现一处基线没有的变化：`every()` 抛错后�
 - [questions-and-key.md](./questions-and-key.md)：15 道题、标准答案和出处。
 - [scores.tsv](./scores.tsv)：54 份答卷、两名评分者的逐项得分。
 - [impact-brief.md](./impact-brief.md)、[claim-brief.md](./claim-brief.md)：写影响表和核对断言时给 agent 的说明，里面的 `/tmp` 路径是当时的工作目录。
-- 样张在 `/tmp/prl/share/`，属临时目录，重启后可能被清掉。
+- 样张和工作目录原在 `/tmp/prl/`，已于当天清理，只留下上面这些文件。

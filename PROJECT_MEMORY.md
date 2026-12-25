@@ -81,8 +81,8 @@
 
 ## 上次会话
 
-- [2026-12-25] main，研究 pr-lens 后给 show-me-html 的 `code-review` 配方加两条规则，SKILL.md 写明与 pr-lens 的分工。glab、hono、requests 按新配方各重做一页，规则都被照做；`test_build` 与 `make check` 通过，本地提交未推送。本机副本还没 `make install`。
+- [2026-12-25] main，研究 pr-lens 后给 show-me-html 的 `code-review` 配方加两条规则，SKILL.md 写明与 pr-lens 的分工。glab、hono、requests 按新配方各重做一页，规则都被照做；`test_build` 与 `make check` 通过，已推送并 `make install`，/tmp 下的样张和工作目录已清理。
 
 ## 下次运行
 
-- [2026-12-25] `make install SKILL=show-me-html SOURCE=.` 后新配方才在会话里生效。此前待办仍在：实跑 /reflect 看规则门槛、codex exec resume 沙箱继承核对、better-writing 实跑与基线、Codex 新会话确认用户触发技能列表、/delusional-prompting 实跑、disco-elysium-narrative「对齐」与 Herdr App 实测、show-me-html 遗留项
+- [2026-12-25] 此前待办仍在：实跑 /reflect 看规则门槛、codex exec resume 沙箱继承核对、better-writing 实跑与基线、Codex 新会话确认用户触发技能列表、/delusional-prompting 实跑、disco-elysium-narrative「对齐」与 Herdr App 实测、show-me-html 遗留项
