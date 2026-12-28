@@ -1,0 +1,179 @@
+diff -ru skill-cur/assets/PROJECT_MEMORY.template.md skill-proto/assets/PROJECT_MEMORY.template.md
+--- skill-cur/assets/PROJECT_MEMORY.template.md	2026-12-07 15:09:33
++++ skill-proto/assets/PROJECT_MEMORY.template.md	2026-12-28 17:49:45
+@@ -1,6 +1,7 @@
+ # 项目记忆 — {{PROJECT_NAME}}
+ 
+ > 跨会话的持久信息，只记代码、Git 和文档推导不出的内容。回写约定见 [AGENTS.md](./AGENTS.md)。
++> 条目是写下那天的事实：与当前代码或文档冲突时以代码为准，指出冲突，并改写或作废那一条。
+ > 门槛：全文 ≤ 24 KB，单行 ≤ 300 字符；改写节各只留一块。
+ 
+ ## 已验证的事实
+diff -ru skill-cur/references/maintain.md skill-proto/references/maintain.md
+--- skill-cur/references/maintain.md	2026-12-18 12:07:36
++++ skill-proto/references/maintain.md	2026-12-28 17:50:40
+@@ -50,6 +50,25 @@
+ 
+ `add` 自动加当天日期（`--date` 可覆盖）；对改写类小节整节替换，`--text` 里的换行变成缩进的续行。直接编辑文件效果相同。上一次会话写了 `移出：` 却没有提交时，`add` 改写「上次会话」会自动保留那些行；直接编辑文件时自己留着。
+ 
++## 定期整理
++
++回写只处理本次会话的产出；已有条目不会自己变对，也不会因为文件没到上限就不过期。文件超过上限的 70%、距上次整理超过 30 天，或用户要求时，做一次整理：
++
++```bash
++python3 <skill>/scripts/memory.py review <workspace>/PROJECT_MEMORY.md
++```
++
++脚本只列它认得出的两类候选，不改文件：证据指向已不存在的临时目录、仓库文档里已有同样内容。其余条目要对照当前代码和文档逐条判断，判断不了的保留：
++
++- 文档里已有同样的结论和原因：压成「结论 + 指针」一行。
++- 每次都要照做：晋升到 `AGENTS.md`「工作流与陷阱」。
++- 所说的事已结束、对象已删除，或被当前代码推翻：作废；只有一部分过期就改写，留下仍成立的部分。
++- 只有记忆里有（用户的决定和理由、否决的方案、实测数字、外部工具的行为）：原样保留。
++
++离开追加节的条目照「交代去向」写 `移出：` 行。
++
++条目与当前代码冲突时以代码为准：先指出冲突，再改写或作废那一条，不照着旧条目改代码。证据写仓库内的路径；只有临时目录里有证据时，先搬进仓库再写指针，`check` 会拦下指向临时目录的新条目。
++
+ ## 完成标准
+ 
+ 结束前运行：
+Binary files skill-cur/scripts/__pycache__/memory.cpython-315.pyc and skill-proto/scripts/__pycache__/memory.cpython-315.pyc differ
+Only in skill-proto/scripts/__pycache__: setup_context.cpython-315.pyc
+diff -ru skill-cur/scripts/memory.py skill-proto/scripts/memory.py
+--- skill-cur/scripts/memory.py	2026-12-07 15:09:33
++++ skill-proto/scripts/memory.py	2026-12-28 17:58:33
+@@ -320,6 +320,113 @@
+     return checks
+ 
+ 
++
++# ---- prototype (mem-study): evidence pointers, duplicates, review queue ----
++EPHEMERAL_RE = re.compile(r"(?<![\w.])((?:/tmp|/private/tmp|/var/folders|\$TMPDIR)/[\w./@-]+)")
++DUP_SHARED = 0.30      # mem-study: 114 labelled entries, >=0.30 flagged 17 derivable, 0 false positives
++DOC_EXT = (".md", ".py", ".mjs", ".js", ".ts", ".rs", ".kt", ".go", ".toml", ".css", ".json", ".yml", ".yaml", ".sh")
++
++
++def check_ephemeral(old_text, new_text):
++    """New or rewritten entries must not cite evidence in a temp directory."""
++    old = set(append_entries(old_text)) if old_text else set()
++    checks = []
++    for e in append_entries(new_text):
++        if e in old:
++            continue
++        m = EPHEMERAL_RE.search(e)
++        if m:
++            checks.append((False, f"证据指向临时目录 {m.group(1)}：搬进仓库（docs/ 或证据目录）后改指针，或删掉指针并写明证据未保留：{suggest_anchor(e, [])}"))
++    return checks
++
++
++ANCHOR_RE = re.compile(r"核对[:：]\s*(\S+?)\s+(不含|含|存在)(?:\s*[\"“]([^\"”]+)[\"”])?")
++
++
++def anchor_holds(root, path, op, text):
++    """(holds, note) for one anchor. Pure file reads: nothing from the memory file is executed."""
++    target = (Path(root) / path)
++    try:
++        target.resolve().relative_to(Path(root).resolve())
++    except ValueError:
++        return False, "路径在仓库之外"
++    if op == "存在":
++        return target.exists(), "路径已不存在"
++    if not target.is_file():
++        return False, "文件已不存在"
++    found = (text or "") in target.read_text(encoding="utf-8", errors="replace")
++    return (found, "文件里已找不到这段文本") if op == "含" else (not found, "文件里出现了这段文本")
++
++
++def check_anchors(text, root):
++    """Every entry carrying 〔核对：<path> 含|不含 "<text>"〕 or 〔核对：<path> 存在〕 must still hold."""
++    checks, n = [], 0
++    every = append_entries(text)
++    for e in every:
++        for path, op, lit in ANCHOR_RE.findall(e):
++            n += 1
++            ok, note = anchor_holds(root, path, op, lit)
++            if not ok:
++                checks.append((False, f"锚点不成立（{path} {op}：{note}）：对照当前代码改写或作废这条，仍成立就更新锚点：{suggest_anchor(e, [x for x in every if x is not e])}"))
++    if n:
++        checks.append((True, f"核对锚点 {n} 个，不成立 {sum(1 for ok, _ in checks if not ok)} 个"))
++    return checks
++
++
++def repo_tokens(root):
++    out = {}
++    try:
++        files = subprocess.run(["git", "ls-files"], cwd=root, capture_output=True, text=True).stdout.split("\n")
++    except OSError:
++        return out
++    for f in files:
++        if not f.endswith(DOC_EXT) or f.endswith("PROJECT_MEMORY.md") or "/vendor/" in f:
++            continue
++        p = Path(root) / f
++        try:
++            if p.stat().st_size <= 600000:
++                out[f] = tokens(p.read_text(encoding="utf-8", errors="replace"))
++        except OSError:
++            pass
++    return out
++
++
++def review_queue(text, root):
++    """[(entry, [reason])] — candidates for a deliberate pass; nothing is removed here."""
++    corpus = repo_tokens(root)
++    queue = []
++    for e in append_entries(text):
++        reasons = []
++        for m in EPHEMERAL_RE.finditer(e):
++            if not Path(m.group(1)).exists():
++                reasons.append(f"证据丢失：{m.group(1)} 已不存在")
++        tk = tokens(e)
++        if tk and corpus:
++            score, f = max(((len(tk & t) / len(tk), f) for f, t in corpus.items()), default=(0, ""))
++            if score >= DUP_SHARED:
++                reasons.append(f"文档里已有：{f} 含这条 {score:.0%} 的关键词，核对后压成一行指针")
++        if reasons:
++            queue.append((e, reasons))
++    return queue
++
++
++def cmd_review(args):
++    path = Path(args.file)
++    text = path.read_text(encoding="utf-8")
++    queue = review_queue(text, repo_root(path))
++    total = len(append_entries(text))
++    print(f"review: {path.name} — {len(queue)}/{total} 条待复核（只列候选，不改文件）")
++    every = append_entries(text)
++    for i, (e, reasons) in enumerate(queue, 1):
++        print(f"{i}. {suggest_anchor(e, [x for x in every if x is not e])}")
++        for r in reasons:
++            print(f"   - {r}")
++    print(f"脚本只认得出上面两类。其余 {total - len(queue)} 条是否过期要对照当前代码和文档逐条判断："
++          "措辞和日期都测不出过期（114 条标注样本上精度 0%–17%）。")
++    print("处理：文档里已有→压成「结论 + 指针」一行；每次都要照做→晋升；已结束或被代码推翻→作废；证据丢失→删指针并写明未保留。"
++          "每条离开追加节的条目在「上次会话」写一行「移出：<条目开头> → <去向>」，最后跑 check。")
++
++
+ def git_out(cwd, *args):
+     try:
+         r = subprocess.run(["git", "-C", str(cwd), *args], capture_output=True)
+@@ -373,6 +480,8 @@
+         checks.append((True, "无基线，跳过条目去向检查"))
+     else:
+         checks += check_removed(base, text, repo_root(path))
++        checks += check_ephemeral(base, text)
++    checks += check_anchors(text, repo_root(path))
+     fails = print_checks(path.name, checks)
+     if fails:
+         print(OVER_LIMIT_HINT, file=sys.stderr)
+@@ -474,6 +583,10 @@
+     p_check.add_argument("--base", default="HEAD")
+     p_check.add_argument("--base-file", default=None)
+     p_check.set_defaults(func=cmd_check)
++
++    p_review = sub.add_parser("review")
++    p_review.add_argument("file")
++    p_review.set_defaults(func=cmd_review)
+ 
+     p_compact = sub.add_parser("compact")
+     p_compact.add_argument("file")

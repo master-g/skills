@@ -39,10 +39,11 @@
 
 - 推送到 origin、`make deprecate`（删除技能目录并卸载本机技能）须用户明确要求：前者对外可见，后者改本机环境。
 - 仓库里的改动不会自动生效：`~/.claude/skills` 里是副本，改完要 `make install SKILL=<name> SOURCE=.`，否则会话和依赖该技能的构建仍用旧版。
-- pre-commit 跑 lint-staged（prettier）和 `make check`。`make check` 包含 `memory.py check`：从记忆的追加节删了条目却没在「上次会话」写 `移出：` 行，提交会被拦下，报错里有可照抄的那一行。
+- pre-commit 跑 lint-staged（prettier）和 `make check`。`make check` 包含 `memory.py check`：从 `memory/*.md` 删了条目却没在 `PROJECT_MEMORY.md`「上次会话」写 `移出：` 行，提交会被拦下，报错里有可照抄的那一行；条目里的核对锚点（`〔核对：…〕`）不成立也会拦。
 - prettier 会重排 Markdown 表格对齐，提交后的 diff 可能比手改的大，这是预期。
 - 用 Agent 工具的 `isolation: worktree` 派执行者前，确认它要用的提交已在 origin/main：worktree 的分支基于 origin/main，本地未推送的提交执行者看不到。没推送时把只读快照放到 /tmp 给执行者读，合入用 cherry-pick。
 - 在 Agent 工具开的 worktree 里跑 prettier 或 pre-commit，先在 worktree 根目录 `ln -s <主仓库路径>/node_modules node_modules`，不要 `npm install`（会改 package-lock.json）；删 worktree 前先 `rm node_modules`（不带结尾斜杠，只删链接）。
+- 用子 agent 跑技能 eval：子 agent 会继承本仓库的 AGENTS.md，各组执行者都派出之后才能改它；夹具是普通目录，先在副本里建基线提交；被测技能放中性路径并去掉 `evals/`，事后从运行记录核对实际跑的脚本路径。例子见 plans/034 附件里的 `eval-baseline.md`。
 - 技能脚本的测试直接 `python3 test_*.py` 运行，不要用 pytest（未安装）。
 - `test_memory.py` 运行中会打印一行 `ERROR: append-sections take one line per entry`，那是负例用例的被测输出，结尾 `test_memory: ok` 才是结果。
 
@@ -74,19 +75,20 @@
 
 ## 项目记忆 (回写约定)
 
-跨会话的持久信息记录在 [PROJECT_MEMORY.md](./PROJECT_MEMORY.md)，只写代码、Git 和文档推导不出的内容。
+跨会话的持久信息以 [PROJECT_MEMORY.md](./PROJECT_MEMORY.md) 为索引，条目分主题放在 `memory/*.md`，只写代码、Git 和文档推导不出的内容。开工前读 PROJECT_MEMORY.md，再读索引里与任务相关的主题文件；`memory/general.md` 每次都读。
 
 收尾顺序：验证 → 回写记忆 → 提交 → 推送。回写与本次改动进同一个提交；不提交的任务在结束前回写。
 
 回写是提炼，不是记录：
 
-- 「上次会话」「下次运行」整节改写成一块（分支、验证命令与实际结果、停在何处；接下来做什么），旧块直接删，历史由 Git 保存。
-- 本次确认的决策追加到「已验证的事实」，走不通的路径及原因追加到「失败尝试」；每条一行，写结论、原因和来源或适用范围。能从 `git log`、代码或计划文档 30 秒内推出来的（commit SHA、进度状态、计划内容）不写，只留一行指向证据目录。
+- PROJECT_MEMORY.md 的「上次会话」「下次运行」整节改写成一块（分支、验证命令与实际结果、停在何处；接下来做什么），旧块直接删，历史由 Git 保存。
+- 条目写进它所属的主题文件，跨主题的进 `memory/general.md`：确认的决策追加到「已验证的事实」，走不通的路径及原因追加到「失败尝试」；每条一行，写结论、原因和来源或适用范围。能从 `git log`、代码或计划文档 30 秒内推出来的（commit SHA、进度状态、计划内容）不写，只留一行指向证据目录。
+- 证据写仓库内路径，临时目录里的先搬进仓库。结论依赖某处代码或文档时，可在条目里加 `〔核对：<路径> 含 "<文本>"〕`，那处变了门禁会提醒。
 - 同主题已有条目就改写它，不追加；结论被推翻就删旧条。写不进两行的长期知识搬进 docs/ 后只留一行指针；反复出现或每次会话都要先知道的陷阱，晋升到本文件「工作流与陷阱」后从记忆里删掉。
-- 每条从「已验证的事实」「失败尝试」消失的条目，在「上次会话」里写一行 `移出：<条目开头> → <去向>`。去向是文件路径（可带「节名」）、`并入 <现存条目的开头>` 或 `作废（原因）`；同主题的改写不用写。
-- 结束前核对门槛：全文 ≤ 24 KB，单行 ≤ 300 字符，改写节各一块。超限时先晋升规则，再搬出、合并，最后作废已过期的条目。装了 bootstrap-agents 技能的会话用它的 `scripts/memory.py check` 校验门槛和每条消失条目的去向，`compact` 只压改写节；追加节条目由人处理，脚本不自动删。
+- 每条从主题文件消失的条目，在「上次会话」里写一行 `移出：<条目开头> → <去向>`。去向是文件路径（可带「节名」）、`并入 <现存条目的开头>` 或 `作废（原因）`；同主题的改写和主题文件之间的移动不用写。
+- 结束前核对门槛：PROJECT_MEMORY.md 和每个主题文件各 ≤ 8 KB，合计 ≤ 48 KB，单行 ≤ 300 字符，改写节各一块。超限时先晋升规则，再搬出、合并，最后作废已过期的条目。装了 bootstrap-agents 技能的会话用它的 `scripts/memory.py check PROJECT_MEMORY.md` 校验；条目由人处理，脚本不自动删。
 
-<!-- bootstrap-agents convention v5 -->
+<!-- bootstrap-agents convention v6 -->
 
 ## Agent skills
 

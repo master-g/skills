@@ -9,7 +9,8 @@ Idempotent — safe to run on every invocation. It guarantees that:
      content in every version/config; no symlinks are created.
   3. GEMINI.md is converged into AGENTS.md and removed (Antigravity reads AGENTS.md
      directly and loads both files cumulatively if GEMINI.md remains).
-  4. PROJECT_MEMORY.md exists with its four sections.
+  4. PROJECT_MEMORY.md (index) and memory/general.md exist. A single-file PROJECT_MEMORY.md is
+     left as it is, and so is its marked convention block, until the memory is migrated.
   5. The 「项目记忆 (回写约定)」 block matches the template (the skill owns that text):
      missing -> appended; same text -> end marker added; marked block (including legacy
      `bootstrap-claude convention vN` markers) -> replaced, in-block lines missing from
@@ -32,13 +33,17 @@ import copy
 import json
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 from typing import NamedTuple
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
-from memory import check_memory, DEFAULT_MAX_BYTES  # noqa: E402
+from memory import (  # noqa: E402
+    DEFAULT_MAX_BYTES, DEFAULT_MAX_TOPICS_BYTES, GENERAL, TOPIC_DIR,
+    check_project, index_rows, is_topics_layout, topic_template,
+)
 
 ASSETS = SCRIPT_DIR.parent / "assets"
 TEMPLATE_FILE = "AGENTS.template.md"
@@ -72,6 +77,11 @@ CONV_HEADING_RE = re.compile(r"^##\s+.*(项目记忆|回写约定|project memory
 CONV_MARKER_RE = re.compile(r"^<!-- bootstrap-(?:claude|agents) convention v\d+ -->[ \t]*$", re.M)
 LEGACY_MARKER_RE = re.compile(r"^<!-- bootstrap-claude convention v\d+ -->[ \t]*$", re.M)
 LEGACY_SKILL_NAME = "bootstrap-claude"
+LEGACY_LAYOUT_NOTE = (
+    "memory-layout: single-file (legacy) — 旧布局照常可用；迁移见 references/maintain.md"
+    "「迁移到分主题布局」，迁移后加 --upgrade-convention 重跑"
+)
+GATE_CALL = "scripts/memory.py"
 HOOK_FILE_NAMES = (".pre-commit-config.yaml", "lefthook.yml", ".lefthook.yml")
 MANUAL_SCAN_FILES = ("package.json",)
 CONTEXT_FILE_NAMES = ("AGENTS.md", "CLAUDE.md", "GEMINI.md")
@@ -131,6 +141,29 @@ def _hook_files(root: Path) -> list:
     return [p for p in files if not p.is_symlink() and p.is_file()]
 
 
+def memory_gate_wired(root: Path) -> bool:
+    """Does any commit hook or the Makefile call memory.py? Comment lines do not count."""
+    files = _hook_files(root) + [root / "Makefile"]
+    for args in (["config", "--type=path", "core.hooksPath"], ["rev-parse", "--git-path", "hooks/pre-commit"]):
+        try:
+            r = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
+        except OSError:
+            break
+        if r.returncode == 0 and r.stdout.strip():
+            found = root / r.stdout.strip()
+            files += sorted(found.iterdir()) if found.is_dir() else [found]
+    return any(
+        GATE_CALL in line and not line.lstrip().startswith("#")
+        for f in files if f.is_file()
+        for line in f.read_text(encoding="utf-8", errors="replace").splitlines()
+    )
+
+
+def single_file_memory(root: Path) -> bool:
+    memory = root / "PROJECT_MEMORY.md"
+    return ultimate(memory) is not None and not is_topics_layout(memory)
+
+
 def _make_checker_assignment(var: str, op: str) -> str:
     return (
         f"{var} {op} $(firstword $(wildcard \\\n"
@@ -183,9 +216,10 @@ def detect_legacy_artifacts(root: Path) -> list:
             if st.get("marked"):
                 skip_range = (start_line, end_line)
                 if LEGACY_MARKER_RE.search(st["old"]):
+                    kept = single_file_memory(root)
                     findings.append(LegacyFinding(
-                        "convention-block", name, end_line, True,
-                        "回写约定仍使用旧 bootstrap-claude 标记",
+                        "convention-block", name, end_line, not kept,
+                        "回写约定仍使用旧 bootstrap-claude 标记" + ("（记忆迁移到分主题布局时一起升级）" if kept else ""),
                     ))
             elif LEGACY_SKILL_NAME in st["old"]:
                 skip_range = (start_line, end_line)
@@ -468,11 +502,12 @@ def convention_state(text: str) -> dict:
     return {"state": state, "start": start, "end": end, "marked": marked, "old": old}
 
 
-def ensure_convention(truth: Path, actions: list, upgrade: bool):
+def ensure_convention(truth: Path, actions: list, upgrade: bool, single_file: bool):
     """Keep the writeback block current. Marked blocks are replaced and any in-block lines
     missing from the new template are printed; template-prefixed blocks get the end marker
     inserted before their trailing custom text; a legacy block that diverged is replaced only
-    with --upgrade-convention, and the old text is printed."""
+    with --upgrade-convention, and the old text is printed. The template describes the topics
+    layout, so a marked block next to a single-file memory stays."""
     text = truth.read_text(encoding="utf-8")
     st = convention_state(text)
     tpl = template_convention()
@@ -493,6 +528,9 @@ def ensure_convention(truth: Path, actions: list, upgrade: bool):
         new = text[:st["start"]] + tpl.rstrip("\n") + "\n" + text[st["end"]:]
         truth.write_text(new, encoding="utf-8")
         actions.append("convention: latest (end marker added)")
+        return
+    if single_file and st["marked"]:
+        actions.append("convention: kept (matches the single-file memory layout)")
         return
     old_body, tpl_body = _norm_body(st["old"]), _norm_body(tpl)
     if st["marked"] or old_body.startswith(tpl_body):
@@ -583,6 +621,13 @@ def ensure_memory(root: Path, project_name: str, actions: list):
         actions.append("created PROJECT_MEMORY.md")
     else:
         actions.append("PROJECT_MEMORY.md already exists (left untouched)")
+    rows, _ = index_rows(memory.read_text(encoding="utf-8"))
+    title = next((t for t, slug, _ in rows if slug == GENERAL), None)
+    general = root / TOPIC_DIR / f"{GENERAL}.md"
+    if title and not general.exists():
+        general.parent.mkdir(exist_ok=True)
+        general.write_text(topic_template(title), encoding="utf-8")
+        actions.append(f"created {TOPIC_DIR}/{GENERAL}.md")
 
 
 def section_bodies(text: str) -> dict:
@@ -880,7 +925,7 @@ def sync_project_hooks(root: Path, targets: list, default_event: str, timeout: i
 
 def cmd_validate(
     root: Path,
-    max_bytes: int,
+    max_bytes: int | None,
     max_lines: int = DEFAULT_MAX_LINES,
     max_context_bytes: int = DEFAULT_MAX_CONTEXT_BYTES,
 ) -> int:
@@ -948,14 +993,25 @@ def cmd_validate(
                 checks.append(("PASS" if state == "已填写" else "FAIL", f"{label}: {state}"))
         st = convention_state(text)
         label = st["state"] + ("" if st["state"] != "outdated" else (" (marked)" if st["marked"] else " (legacy)"))
-        checks.append(("PASS" if st["state"] == "latest" else "FAIL", f"项目记忆 (回写约定): {label}"))
+        single = single_file_memory(root)
+        if single and st["state"] == "outdated" and st["marked"]:
+            version = re.search(r"convention (v\d+)", CONV_MARKER_RE.search(st["old"]).group(0)).group(1)
+            checks.append(("PASS", f"项目记忆 (回写约定): 旧布局（{version} 约定）"))
+        else:
+            checks.append(("PASS" if st["state"] == "latest" else "FAIL", f"项目记忆 (回写约定): {label}"))
+            if single and st["state"] == "latest":
+                checks.append(("WARN", "回写约定按分主题布局写，PROJECT_MEMORY.md 还是单文件 — 迁移见 references/maintain.md「迁移到分主题布局」"))
 
     memory = root / "PROJECT_MEMORY.md"
     if ultimate(memory) is None:
         checks.append(("FAIL", "PROJECT_MEMORY.md: 缺失"))
     else:
-        for ok, msg in check_memory(memory.read_text(encoding="utf-8"), max_bytes):
-            checks.append(("PASS" if ok else "FAIL", f"PROJECT_MEMORY.md: {msg.strip()}"))
+        prefix = "PROJECT_MEMORY.md" if single_file_memory(root) else "项目记忆"
+        for ok, msg in check_project(memory, max_bytes):
+            checks.append(("PASS" if ok else "FAIL", f"{prefix}: {msg.strip()}"))
+        # measured on 13 repositories: 180 of 180 deletions declared with a hook, 22 of 344 without
+        if not memory_gate_wired(root):
+            checks.append(("WARN", "没有提交钩子在跑记忆门禁 — 接入方法见 references/bootstrap.md「Step 4: offer a commit hook」"))
 
     legacy = detect_legacy_artifacts(root)
     exec_legacy = [f for f in legacy if f.kind in ("hook-command", "makefile-checker")]
@@ -1004,7 +1060,8 @@ def main():
                          "GEMINI.md is removed")
     ap.add_argument("--upgrade-convention", action="store_true",
                     help="replace a legacy (unmarked, diverged) 回写约定 block with the template "
-                         "version; marked blocks upgrade automatically without this flag")
+                         "version; marked blocks upgrade automatically without this flag. "
+                         "Refused while PROJECT_MEMORY.md is still single-file")
     ap.add_argument("--upgrade-legacy", action="store_true",
                     help="also upgrade recognized legacy bootstrap-claude Makefile and hook entries "
                          "to the 4-root bootstrap-agents probe (idempotent)")
@@ -1023,8 +1080,9 @@ def main():
                     help=f"context file line limit used by --validate (default {DEFAULT_MAX_LINES})")
     ap.add_argument("--max-context-bytes", type=int, default=DEFAULT_MAX_CONTEXT_BYTES,
                     help=f"context file byte limit used by --validate (default {DEFAULT_MAX_CONTEXT_BYTES})")
-    ap.add_argument("--max-bytes", type=int, default=DEFAULT_MAX_BYTES,
-                    help=f"PROJECT_MEMORY.md byte limit used by --validate (default {DEFAULT_MAX_BYTES})")
+    ap.add_argument("--max-bytes", type=int, default=None,
+                    help="total project memory byte limit used by --validate "
+                         f"(default {DEFAULT_MAX_BYTES} single-file, {DEFAULT_MAX_TOPICS_BYTES} topics)")
     args = ap.parse_args()
 
     root = Path(args.dir).resolve()
@@ -1042,6 +1100,11 @@ def main():
         for a in sync_actions:
             print(f"  - {a}")
         sys.exit(0)
+
+    single_file = single_file_memory(root)
+    if args.upgrade_convention and single_file:
+        print(f"ERROR: 记忆还是单文件布局，约定没有升级，文件没有改动。\n{LEGACY_LAYOUT_NOTE}", file=sys.stderr)
+        sys.exit(2)
 
     project_name = args.project_name or root.name
     claude = root / "CLAUDE.md"
@@ -1140,8 +1203,10 @@ def main():
 
     ensure_claude_pointer(root, actions)
     ensure_sections(truth, project_name, actions)
-    ensure_convention(truth, actions, args.upgrade_convention)
+    ensure_convention(truth, actions, args.upgrade_convention, single_file)
     ensure_memory(root, project_name, actions)
+    if single_file:
+        actions.append(LEGACY_LAYOUT_NOTE)
     if args.upgrade_legacy:
         upgrade_legacy_artifacts(root, actions)
 

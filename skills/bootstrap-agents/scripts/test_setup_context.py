@@ -28,6 +28,27 @@ def run(d, *flags):
     return run_proc(d, *flags).stdout
 
 
+def seed_memory(d):
+    """A current-layout memory and a hook that runs its gate."""
+    sc.ensure_memory(d, "t", [])
+    if not (d / ".husky").exists():
+        (d / ".husky").mkdir()
+    (d / ".husky" / "commit-msg").write_text(sc.HOOK_PROBE_SOFT + "\n")
+
+
+SINGLE_FILE = """# 项目记忆 — t
+
+## 已验证的事实
+
+- [2026-01-01] 事实 A
+
+## 失败尝试
+
+## 上次会话
+
+## 下次运行
+"""
+
 BASE = (
     "# x\n\n## 技术栈\n- go\n\n## 导航\n- src/\n\n## 命令\n- make\n\n"
     "## 工作流与陷阱\n- push 前先问\n\n## 代码风格\n- fmt\n\n"
@@ -42,6 +63,62 @@ with tempfile.TemporaryDirectory() as tmp:
     assert sc.convention_state((d / "AGENTS.md").read_text())["state"] == "latest"
     assert (d / "CLAUDE.md").read_text() == "@AGENTS.md\n"
     assert not (d / "GEMINI.md").exists()
+    # the memory starts in the topics layout and passes its own gate
+    assert "](memory/general.md)" in (d / "PROJECT_MEMORY.md").read_text() and (d / "memory" / "general.md").is_file()
+    assert "created memory/general.md" in out and "memory-layout" not in out, out
+    v = run(d, "--validate")
+    assert "PASS 项目记忆: 索引与 1 个主题文件一一对应" in v and "PASS 项目记忆 (回写约定): latest" in v, v
+    # no hook runs the gate -> WARN; a commented call does not count, a Makefile target does
+    assert "WARN 没有提交钩子在跑记忆门禁" in v, v
+    (d / "Makefile").write_text("# python3 scripts/memory.py\n")
+    assert "没有提交钩子" in run(d, "--validate")
+    (d / "Makefile").write_text("check:\n\tpython3 ~/x/scripts/memory.py check PROJECT_MEMORY.md\n")
+    assert "没有提交钩子" not in run(d, "--validate")
+
+with tempfile.TemporaryDirectory() as tmp:
+    d = Path(tmp)
+    # hooks reached through core.hooksPath and .git/hooks count as well
+    seed_memory(d)
+    (d / ".husky" / "commit-msg").unlink()
+    subprocess.run(["git", "init", "-q", str(d)], check=True)
+    assert not sc.memory_gate_wired(d)
+    (d / ".git" / "hooks").mkdir(exist_ok=True)
+    (d / ".git" / "hooks" / "pre-commit").write_text(sc.HOOK_PROBE_SOFT)
+    assert sc.memory_gate_wired(d)
+    (d / "tools").mkdir()
+    subprocess.run(["git", "-C", str(d), "config", "core.hooksPath", "tools"], check=True)
+    assert not sc.memory_gate_wired(d), "git ignores .git/hooks once core.hooksPath is set"
+    (d / "tools" / "pre-commit").write_text(sc.HOOK_PROBE_SOFT)
+    assert sc.memory_gate_wired(d)
+
+with tempfile.TemporaryDirectory() as tmp:
+    d = Path(tmp)
+    # single-file memory: a marked older convention stays, with the migration hint
+    f = d / "AGENTS.md"
+    old = BASE + "## 项目记忆 (回写约定)\n旧正文 PROJECT_MEMORY.md\n<!-- bootstrap-agents convention v5 -->\n"
+    f.write_text(old)
+    (d / "CLAUDE.md").write_text("@AGENTS.md\n")
+    (d / "PROJECT_MEMORY.md").write_text(SINGLE_FILE)
+    out = run(d)
+    assert "memory-layout: single-file (legacy)" in out and "「迁移到分主题布局」" in out, out
+    assert f.read_text() == old and (d / "PROJECT_MEMORY.md").read_text() == SINGLE_FILE and not (d / "memory").exists()
+    v = run_proc(d, "--validate")
+    assert v.returncode == 0 and "PASS 项目记忆 (回写约定): 旧布局（v5 约定）" in v.stdout, v.stdout
+    assert "PASS PROJECT_MEMORY.md: 总大小" in v.stdout and "(max 24000)" in v.stdout, v.stdout
+    r = run_proc(d, "--upgrade-convention")
+    assert r.returncode == 2 and "memory-layout: single-file (legacy)" in r.stderr and f.read_text() == old, r.stderr
+    # an old bootstrap-claude marker is not advertised as auto-upgradable either
+    f.write_text(old.replace("bootstrap-agents convention v5", "bootstrap-claude convention v3"))
+    out = run(d)
+    assert "可自动升级 0 项" in out and "旧正文" in f.read_text(), out
+    # once migrated, the block upgrades as before
+    subprocess.run(
+        [sys.executable, str(HERE / "memory.py"), "split", str(d / "PROJECT_MEMORY.md"), "--topic", "a=说明"],
+        check=True, capture_output=True,
+    )
+    out = run(d, "--upgrade-convention")
+    assert "convention: upgraded" in out and "memory-layout" not in out, out
+    assert sc.convention_state(f.read_text())["state"] == "latest" and run_proc(d, "--validate").returncode == 0
 
 with tempfile.TemporaryDirectory() as tmp:
     d = Path(tmp)
@@ -180,7 +257,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # redundant GEMINI.md symlink pointing to AGENTS.md -> validate FAILs, bootstrap cleans it
     (d / "AGENTS.md").write_text(BASE + TPL)
     (d / "CLAUDE.md").write_text("@AGENTS.md\n")
-    (d / "PROJECT_MEMORY.md").write_text(sc.render("PROJECT_MEMORY.template.md", "t"))
+    seed_memory(d)
     os.symlink("AGENTS.md", d / "GEMINI.md")
     v = run_proc(d, "--validate")
     assert v.returncode == 1 and "冗余 GEMINI.md" in v.stdout, v.stdout
@@ -251,6 +328,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # AGENTS.override.md -> WARN on both bootstrap and validate, but validate still exits 0
     (d / "AGENTS.md").write_text(BASE)
     (d / "AGENTS.override.md").write_text("# local override\n")
+    seed_memory(d)
     out = run(d)
     assert "WARNING: AGENTS.override.md" in out, out
     v = run_proc(d, "--validate")
@@ -261,7 +339,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # legacy CLAUDE.md real + AGENTS.md symlink -> validate MUST FAIL as legacy layout (not false PASS)
     (d / "CLAUDE.md").write_text(BASE + TPL)
     os.symlink("CLAUDE.md", d / "AGENTS.md")
-    (d / "PROJECT_MEMORY.md").write_text(sc.render("PROJECT_MEMORY.template.md", "t"))
+    seed_memory(d)
     v = run_proc(d, "--validate")
     assert v.returncode == 1 and "FAIL" in v.stdout and "legacy:" in v.stdout, v.stdout
     assert "PASS 指向一致" not in v.stdout, v.stdout
@@ -278,7 +356,7 @@ with tempfile.TemporaryDirectory() as tmp:
         + TPL
     )
     (d / "CLAUDE.md").write_text("@AGENTS.md\n")
-    (d / "PROJECT_MEMORY.md").write_text(sc.render("PROJECT_MEMORY.template.md", "t"))
+    seed_memory(d)
     old_mk = (
         "PYTHON ?= python3\n"
         "# MEMORY_CHECKER: bootstrap-claude 的记忆格式检查脚本\n"
@@ -331,8 +409,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # direct hook invocation in .husky/pre-commit and lefthook.yml -> strict 4-root probe on --upgrade-legacy
     (d / "AGENTS.md").write_text(BASE + TPL)
     (d / "CLAUDE.md").write_text("@AGENTS.md\n")
-    (d / "PROJECT_MEMORY.md").write_text(sc.render("PROJECT_MEMORY.template.md", "t"))
-    (d / ".husky").mkdir()
+    seed_memory(d)
     (d / ".husky" / "pre-commit").write_text(
         "#!/bin/sh\npython3 ~/.claude/skills/bootstrap-claude/scripts/memory.py check PROJECT_MEMORY.md\n"
     )
@@ -353,7 +430,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # legacy convention marker alone is handled by convention_state, not double-warned as a stale ref
     (d / "AGENTS.md").write_text(BASE + "## 项目记忆 (回写约定)\n旧正文\n<!-- bootstrap-claude convention v3 -->\n")
     (d / "CLAUDE.md").write_text("@AGENTS.md\n")
-    (d / "PROJECT_MEMORY.md").write_text(sc.render("PROJECT_MEMORY.template.md", "t"))
+    seed_memory(d)
     v = run_proc(d, "--validate")
     assert v.returncode == 1 and "outdated (marked)" in v.stdout and "legacy:" in v.stdout, v.stdout
     assert "WARN" not in v.stdout, v.stdout
@@ -368,7 +445,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # .githooks/pre-commit multiline legacy bootstrap-claude check -> FAIL, upgraded idempotently with --upgrade-legacy
     (d / "AGENTS.md").write_text(BASE + TPL)
     (d / "CLAUDE.md").write_text("@AGENTS.md\n")
-    (d / "PROJECT_MEMORY.md").write_text(sc.render("PROJECT_MEMORY.template.md", "t"))
+    seed_memory(d)
     (d / ".githooks").mkdir()
     gh = d / ".githooks" / "pre-commit"
     gh.write_text(
@@ -396,7 +473,7 @@ with tempfile.TemporaryDirectory() as tmp:
     d = Path(tmp)
     (d / "AGENTS.md").write_text(BASE + TPL)
     (d / "CLAUDE.md").write_text("@AGENTS.md\n")
-    (d / "PROJECT_MEMORY.md").write_text(sc.render("PROJECT_MEMORY.template.md", "t"))
+    seed_memory(d)
 
     # --sync-hooks auto on clean repo with zero hooks -> must NOT create empty configs
     s0 = run_proc(d, "--sync-hooks")

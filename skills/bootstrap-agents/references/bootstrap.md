@@ -11,7 +11,8 @@ python3 <skill>/scripts/setup_context.py --dir <workspace>
 ```
 
 It ensures the context file has the seven required sections and the memory
-writeback section from `assets/AGENTS.template.md`, creates `PROJECT_MEMORY.md`,
+writeback section from `assets/AGENTS.template.md`, creates the project memory
+(`PROJECT_MEMORY.md` as the index and `memory/general.md` as the first topic file),
 keeps `AGENTS.md` as the single source of truth, makes `CLAUDE.md` a one-line
 `@AGENTS.md` import, and converges any legacy `CLAUDE.md` or `GEMINI.md` layout
 automatically (see [Compatibility](#compatibility) below). It **never
@@ -26,6 +27,9 @@ truth and what's still a placeholder.
 以模板正文开头的块补标记并保留尾随的自定义段；无标记且已分叉的旧块只报告 `OUTDATED (legacy)`，
 加 `--upgrade-convention` 才替换并打印旧文，被替换掉的自定义行由你补回标记之后；
 `unmanaged`（只提到 `PROJECT_MEMORY.md` 而无该节标题）不改。
+约定的文字描述分主题布局。`PROJECT_MEMORY.md` 还是单文件布局时，带标记的旧约定块保持原样，脚本输出
+`memory-layout: single-file (legacy)` 一行，`--upgrade-convention` 会拒绝执行；先按
+[项目记忆维护](maintain.md)「迁移到分主题布局」迁移。
 项目自定义内容一律写在结束标记之后，写在块内的会在下次升级时被替换。
 升级模板时改正文并把标记版本号加一。
 
@@ -82,8 +86,9 @@ Read-only. It reports each required section as 已填写 / 占位符 / 空, chec
 `AGENTS.md` / `CLAUDE.md` / `GEMINI.md` layout consistency, warns when
 `AGENTS.override.md` is present (Codex ignores `AGENTS.md` in the same directory
 while an override exists), gates `AGENTS.md` at 200 lines (`--max-lines`) and
-24,000 bytes (`--max-context-bytes`), runs the `PROJECT_MEMORY.md` size gate
-(`memory.py check`), and validates project hook integrity (`.githooks/*` executable bit,
+24,000 bytes (`--max-context-bytes`), runs the project
+memory gates that need no baseline (sizes, index, anchors; both layouts), warns when no
+commit hook or `Makefile` runs `scripts/memory.py`, and validates project hook integrity (`.githooks/*` executable bit,
 `.claude/settings.json` / `.codex/hooks.json` JSON validity, missing local scripts,
 explicit `timeout`, Codex `PreToolUse` forbidding `permissionDecision: "allow"`, Codex
 `tool_input.cmd` compatibility, `Stop` hooks checking `stop_hook_active`, and
@@ -93,8 +98,9 @@ means at least one `FAIL` (`WARN` does not fail).
 
 ### Step 4: offer a commit hook
 
-The size gate and the removed-entry check only run when someone runs `memory.py check`.
-A commit hook runs them on every commit. Changing hooks affects every commit in the
+The gates only run when someone runs `memory.py check`; a commit hook runs them on every
+commit. In the 5 repositories measured with a hook all 180 removed entries were accounted
+for; in the 8 without one, 22 of 344 were. Changing hooks affects every commit in the
 repository, so propose it and edit only after the user agrees.
 
 - The repository already has a hook system (husky, `.githooks`, pre-commit, lefthook, a `Makefile`
@@ -105,6 +111,10 @@ repository, so propose it and edit only after the user agrees.
   ```bash
   s=""; for p in "$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.gemini/config/skills" "$HOME/.codex/skills"; do [ -f "$p/bootstrap-agents/scripts/memory.py" ] && { s="$p/bootstrap-agents/scripts/memory.py"; break; }; done; [ -n "$s" ] || exit 0; python3 "$s" check PROJECT_MEMORY.md
   ```
+
+  Run it on every commit, not only when memory files change (`always_run: true` and
+  `pass_filenames: false` in pre-commit): an anchor breaks when the code it points at
+  changes. The argument stays `PROJECT_MEMORY.md` in both layouts.
 
 - For a GNU `Makefile` target (especially a local mandatory gate where a missing checker
   should fail loudly instead of silently skipping), probe all four roots with `wildcard`
@@ -129,13 +139,13 @@ repository, so propose it and edit only after the user agrees.
 
 `setup_context.py` proactively detects five kinds of legacy `bootstrap-claude` artifacts on every run and in `--validate`:
 
-| Kind               | What it detects                                                                                        | How it upgrades                                                                            |
-| ------------------ | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| `context-layout`   | `CLAUDE.md` as real source, `AGENTS.md`/`CLAUDE.md` symlink, or `GEMINI.md` present                    | Auto-converged by default `setup_context.py`                                               |
-| `convention-block` | `<!-- bootstrap-claude convention vN -->` marker or unmarked block mentioning the old skill            | Marked blocks auto-upgrade; unmarked blocks upgrade with `--upgrade-convention`            |
-| `makefile-checker` | `Makefile` `MEMORY_CHECKER` variable or recipe line pointing to `bootstrap-claude`                     | Upgraded with `--upgrade-legacy` to 4-root `wildcard` + empty guard (idempotent)           |
-| `hook-command`     | `.pre-commit-config.yaml`, `lefthook.yml`, `.lefthook.yml`, `.husky/*`, `.githooks/*` calling old path | Upgraded with `--upgrade-legacy` to 4-root shell probe preserving soft-skip vs strict mode |
-| `stale-reference`  | Remaining `bootstrap-claude` prose/script mentions (e.g. `AGENTS.md` body, `package.json`)             | Reported with `file:line` (`WARN` in `--validate`) for manual update                       |
+| Kind               | What it detects                                                                                        | How it upgrades                                                                                                                 |
+| ------------------ | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| `context-layout`   | `CLAUDE.md` as real source, `AGENTS.md`/`CLAUDE.md` symlink, or `GEMINI.md` present                    | Auto-converged by default `setup_context.py`                                                                                    |
+| `convention-block` | `<!-- bootstrap-claude convention vN -->` marker or unmarked block mentioning the old skill            | Marked blocks auto-upgrade, or stay until a single-file memory is migrated; unmarked blocks upgrade with `--upgrade-convention` |
+| `makefile-checker` | `Makefile` `MEMORY_CHECKER` variable or recipe line pointing to `bootstrap-claude`                     | Upgraded with `--upgrade-legacy` to 4-root `wildcard` + empty guard (idempotent)                                                |
+| `hook-command`     | `.pre-commit-config.yaml`, `lefthook.yml`, `.lefthook.yml`, `.husky/*`, `.githooks/*` calling old path | Upgraded with `--upgrade-legacy` to 4-root shell probe preserving soft-skip vs strict mode                                      |
+| `stale-reference`  | Remaining `bootstrap-claude` prose/script mentions (e.g. `AGENTS.md` body, `package.json`)             | Reported with `file:line` (`WARN` in `--validate`) for manual update                                                            |
 
 Default `setup_context.py --dir <workspace>` never mutates `Makefile` or hook files on its own; it prints a `legacy:` summary with `[可自动升级]` / `[需手动更新]` entries and the exact `--upgrade-legacy` command. In `--validate`, broken executable `makefile-checker` and `hook-command` entries fail validation (`FAIL`), so a migration cannot pass until hooks and `Makefile` are upgraded:
 
@@ -181,8 +191,9 @@ precedence rules and limits:
 
 Always edit `AGENTS.md`. Avoid `@path` file-inlining syntax inside `AGENTS.md` itself
 (Claude Code inlines `@path`, Codex does not expand it, and Antigravity only inlines
-`@[label](path)` while rewriting `@path` to a path reference). `PROJECT_MEMORY.md` is a
-single real file linked from `AGENTS.md`.
+`@[label](path)` while rewriting `@path` to a path reference). `PROJECT_MEMORY.md`
+and `memory/*.md` are real files, linked rather than inlined, so agents open only the
+topics a task needs.
 
 ### Nested and modular instruction files
 
