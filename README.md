@@ -34,7 +34,7 @@ npx skills add master-g/skills --skill '*' -g
 - `codebase-to-book`: turn a codebase into a bilingual technical book.
 - `delusional-prompting`: rewrite a task as an order-of-magnitude goal with a hard invariant and an empirical proof bar, after @poteto's "your prompts should feel a little delusional"; hands the prompt back for confirmation before running it.
 - `disco-elysium-narrative`: write multi-voice Disco Elysium-style narratives.
-- `dispatch`: outsource bounded implementation tasks to heterogeneous workers (headless `codex`/`pi`/`omp` with GPT routed to headless `codex` by default and OMP GPT gated on explicit opt-in, visible Herdr panes, or host-native subagents) with deterministic SHA-256 boundary/acceptance gates and default `git worktree` pool isolation.
+- `dispatch`: outsource bounded implementation tasks to heterogeneous workers (headless `codex`/`pi`/`omp` with GPT routed to headless `codex` by default and OMP GPT gated on explicit opt-in, visible Herdr or Tern panes, or host-native subagents) with deterministic SHA-256 boundary/acceptance gates and default `git worktree` pool isolation.
 - `guide-me`: assess where the work stands from session history and progress records, then plan next steps from first principles.
 - `herdr-app`: find, read, and drive other terminals and agents in the Herdr desktop app, whose terminals run in herdr-core rather than the `herdr` server.
 - `makemake`: consolidate project commands into a documented Makefile.

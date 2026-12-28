@@ -26,6 +26,7 @@ worker 只做一件事：按 brief 在边界内实施并写报告。
 
 - 无头 `codex` / `pi` / `omp`：[无头后端](references/headless-worker.md)
 - 可见窗格（Herdr App `hc` / Herdr TUI，覆盖 `codex`/`pi`/`omp`/`claude`/`grok`）：[可见窗格后端](references/pane-worker.md)
+- Tern 窗格（`mux == tern`，入口 `tern-pane`，CLI 覆盖同上）：[Tern 窗格后端](references/tern-pane-worker.md)
 - 宿主原生子代理（Claude Code / OpenCode / Codex App）：[原生子代理指引](references/native-workers.md)
 - `k ≥ 2` 多任务并发与 `git worktree` 隔离：[worker 池](references/pool.md)
 
@@ -69,9 +70,9 @@ worker 只做一件事：按 brief 在边界内实施并写报告。
 
 ## 2. 探测、选型与确认屏
 
-**默认只从合格的无头 `codex` / `pi` / `omp` 中选择：** GPT / Codex 模型默认走 `headless/codex`（`codex exec`）；`omp` 下的 GPT 走公司席位额度、面向公司相关项目，仅在用户明确要求 `omp` 时解锁；`pi` 下的 GPT 仅在用户明确要求 `pi` 时解锁；非 GPT 模型（GLM / Kimi / DeepSeek / Qwen 等）在合格的无头 `pi` / `omp` 中按任务与价格选择。Herdr 可用、存在空闲窗格或宿主支持子代理，都不改变默认入口。除非用户明确要求，编排器不能自行添加窗格、原生入口或点名参数。
+**默认只从合格的无头 `codex` / `pi` / `omp` 中选择：** GPT / Codex 模型默认走 `headless/codex`（`codex exec`）；`omp` 下的 GPT 走公司席位额度、面向公司相关项目，仅在用户明确要求 `omp` 时解锁；`pi` 下的 GPT 仅在用户明确要求 `pi` 时解锁；非 GPT 模型（GLM / Kimi / DeepSeek / Qwen 等）在合格的无头 `pi` / `omp` 中按任务与价格选择。Herdr 或 Tern 可用、存在空闲窗格或宿主支持子代理，都不改变默认入口。除非用户明确要求，编排器不能自行添加窗格、原生入口或点名参数。
 
-1. **环境探测**。运行 `bash '<skill>/scripts/preflight.sh'`，当次点名覆盖 pairs 时加 `--named`。核对 `mux`、`herdrApp`、`clis` 和用户映射。配置顺序为 `DISPATCH_PAIRS`、`FARM_PAIRS`、`~/.config/dispatch/pairs`、`~/.config/farm/pairs`，内置映射仅作参考。
+1. **环境探测**。运行 `bash '<skill>/scripts/preflight.sh'`，当次点名覆盖 pairs 时加 `--named`。核对 `mux`、`herdrApp`、`tern`、`clis`、`warnings` 和用户映射。配置顺序为 `DISPATCH_PAIRS`、`FARM_PAIRS`、`~/.config/dispatch/pairs`、`~/.config/farm/pairs`，内置映射仅作参考。
 2. **列候选**。每份 brief 单独运行，在这一步传入全部用户约束。
 
 ```sh
@@ -110,7 +111,7 @@ python3 '<skill>/scripts/plan.py' select .dispatch/<task>-brief.md \
 
 - 无头 worker 允许 **`codex` / `pi` / `omp`**。`pi`/`omp` 调用 `/dispatch` 即接受无头改文件；`codex` 无头通过 `codex exec --approve-for-me`（`workspace-write` 沙箱）运行，禁用 `--dangerously-bypass-approvals-and-sandbox`。
 - 凡启动外部 `codex` / `claude` / `grok` CLI 进程（含 `codex` 无头与可见窗格），每次首次启动及返工重启前均须取得用户明确确认（首轮可在「确认屏」一并确认，返工重启前单独确认）。
-- `claude` / `grok` CLI **只能在 Herdr 可见窗格运行**（Herdr App 窗格或 Herdr TUI pane）；`codex` 仅在用户显式指定 `--pane` 时走可见窗格（带 `--approve-for-me`，Herdr App 下另加 `--no-daemon`）。`claude`/`grok` 审批由用户在窗格内处理。
+- `claude` / `grok` CLI **只能在可见窗格运行**（Herdr App 窗格、Herdr TUI pane 或 Tern 窗格）；`codex` 仅在用户显式指定 `--pane` 时走可见窗格（带 `--approve-for-me`，Herdr App 下另加 `--no-daemon`）。`claude`/`grok` 审批由用户在窗格内处理。
 - 宿主自带原生子代理不是外部 CLI 进程，按当前会话原生规则授权。
 
 ## 3. 基线快照、派发与等待

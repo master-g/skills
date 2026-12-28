@@ -130,7 +130,7 @@ def discover_one(harness: str, root: Path) -> dict:
     source = {"pi": "pi --list-models", "omp": "omp models --json"}.get(harness, str(cache))
     catalog: dict = {
         "entry": "headless" if harness in HEADLESS_HARNESSES else "herdr-pane",
-        "entries": ["headless", "herdr-pane"] if harness in HEADLESS_HARNESSES else ["herdr-pane"],
+        "entries": (["headless"] if harness in HEADLESS_HARNESSES else []) + ["herdr-pane", "tern-pane"],
         "harness": harness,
         "binary": binary,
         "source": source,

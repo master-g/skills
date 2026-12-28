@@ -57,7 +57,21 @@ def detect_mux() -> str:
         return "herdr-app"
     if os.environ.get("TMUX") and shutil.which("tmux"):
         return "tmux"
+    if os.environ.get("TERN_PANE") and os.environ.get("TERN_PANE_SOCKET") and shutil.which("tern"):
+        return "tern"
     return "none"
+
+
+PANE_ENTRIES = ("herdr-pane", "tern-pane")
+PANE_COMMANDS = {
+    "herdr": ("herdr agent start + herdr agent prompt", "herdr agent prompt --wait (idle/done)"),
+    "herdr-app": ("hc run --bg + hc send --wait", "hc wait"),
+    "tern": ("tern_pane.py run", "tern_pane.py wait (idle)"),
+}
+
+
+def pane_entry(mux: str) -> str:
+    return "tern-pane" if mux == "tern" else "herdr-pane"
 
 
 def default_cli_entries(mux: str) -> list[dict]:
@@ -88,14 +102,6 @@ def default_cli_entries(mux: str) -> list[dict]:
             "variant_input": "--thinking <level>",
         },
     ]
-    pane_launch = (
-        "hc run --bg + hc send --wait" if mux == "herdr-app"
-        else ("herdr agent start + herdr agent prompt" if mux == "herdr" else "")
-    )
-    pane_completion = (
-        "hc wait" if mux == "herdr-app"
-        else ("herdr agent prompt --wait (idle/done)" if mux == "herdr" else "")
-    )
     pane_variants = {
         "codex": "-c model_reasoning_effort=<level>",
         "pi": "--thinking <level>",
@@ -103,9 +109,10 @@ def default_cli_entries(mux: str) -> list[dict]:
         "grok": None,
     }
     for harness in ("codex", "pi", "omp", "grok"):
-        if mux in ("herdr", "herdr-app"):
+        if mux in PANE_COMMANDS:
+            pane_launch, pane_completion = PANE_COMMANDS[mux]
             row = {
-                "entry": "herdr-pane",
+                "entry": pane_entry(mux),
                 "harness": harness,
                 "launch": pane_launch,
                 "completion": pane_completion,
@@ -117,7 +124,7 @@ def default_cli_entries(mux: str) -> list[dict]:
             entries.append({
                 "entry": "herdr-pane",
                 "harness": harness,
-                "error": "当前会话没有可见 Herdr pane",
+                "error": "当前会话没有可见的 Herdr 或 Tern 窗格",
             })
     return entries
 
@@ -139,9 +146,9 @@ def entry_catalog(row: dict, entry: str, harness: str, bundle: dict | None) -> d
     for field, label in (("launch", "启动"), ("completion", "完成信号")):
         if not isinstance(row.get(field), str) or not row[field].strip():
             raise ValueError("缺少" + label)
-    if entry == "native" or (entry, harness) == ("herdr-pane", "claude"):
+    if entry == "native" or (entry in PANE_ENTRIES and harness == "claude"):
         return row
-    cli_entries = {"herdr-pane": ("codex", "pi", "omp", "grok"), "headless": HEADLESS_HARNESSES}
+    cli_entries = {**dict.fromkeys(PANE_ENTRIES, ("codex", "pi", "omp", "grok")), "headless": HEADLESS_HARNESSES}
     if harness not in cli_entries.get(entry, ()):
         raise ValueError("不支持该运行位置")
     if not bundle or harness not in bundle.get("harnesses", {}):
@@ -310,22 +317,22 @@ def compact_groups(choices: list[dict]) -> list[dict]:
     return list(grouped.values())
 
 
-def requested_entry(args: argparse.Namespace) -> str:
+def requested_entry(args: argparse.Namespace, mux: str) -> str:
     if args.named:
-        if args.pane and args.named[0] != "herdr-pane":
+        if args.pane and args.named[0] != pane_entry(mux):
             raise ValueError("--pane 与点名入口冲突")
         return args.named[0]
     if args.pane or args.harness in ("grok", "claude"):
-        return "herdr-pane"
+        return pane_entry(mux)
     return "headless"
 
 
-def app_labels() -> dict | None:
+def host_facts(field: str) -> dict | None:
     try:
         preflight = subprocess.run(
             ["bash", str(Path(__file__).with_name("preflight.sh")), "--named"],
             capture_output=True, text=True, check=True, timeout=10)
-        return json.loads(preflight.stdout)["herdrApp"]
+        return json.loads(preflight.stdout)[field]
     except (OSError, ValueError, KeyError, subprocess.SubprocessError):
         return None
 
@@ -333,7 +340,7 @@ def app_labels() -> dict | None:
 def available_choices(args: argparse.Namespace, source: dict, input_type: str, mux: str,
                       entries: list[dict], excluded: list[dict]) -> tuple[list[dict], list[dict], str | None]:
     """先确定入口，再由 select 核对编排器提议的完整 ID。备选永不参与锁定。"""
-    entry = requested_entry(args)
+    entry = requested_entry(args, mux)
     fixed = source.get("worker", "").partition(":")[0]
     required = {h for h in (args.harness, args.named[1] if args.named else None, fixed) if h}
     rows = []
@@ -350,14 +357,15 @@ def available_choices(args: argparse.Namespace, source: dict, input_type: str, m
 
     def collect(batch: list[dict]) -> list[dict]:
         choices = []
-        has_pane = any(r["entry"] == "herdr-pane" for r in batch)
-        labels = app_labels() if has_pane and mux == "herdr-app" else None
-        visible = labels or (has_pane and mux == "herdr" and detect_mux() == "herdr")
+        has_pane = any(r["entry"] in PANE_ENTRIES for r in batch)
+        host_field = {"herdr-app": "herdrApp", "tern": "tern"}.get(mux)
+        mount = host_facts(host_field) if has_pane and host_field else None
+        visible = mount or (has_pane and mux == "herdr" and detect_mux() == "herdr")
         valid = []
         for row in batch:
-            if row["entry"] == "herdr-pane" and not visible:
+            if row["entry"] in PANE_ENTRIES and not (visible and row["entry"] == pane_entry(mux)):
                 excluded.append({"entry": row["entry"], "harness": row["harness"],
-                                 "error": "缺少可见 Herdr 窗格或 Herdr App 的 space/tab"})
+                                 "error": row.get("error") or "窗格入口与当前宿主不符，或宿主窗格不可用（运行 preflight.sh 看 warnings）"})
             else:
                 valid.append(row)
         needed = {r["harness"] for r in valid if r["entry"] != "native" and not r.get("error")}
@@ -368,9 +376,9 @@ def available_choices(args: argparse.Namespace, source: dict, input_type: str, m
         for row in valid:
             try:
                 matches = candidates_for(row, args, source, input_type, excluded, {"harnesses": catalogs})
-                if labels and row["entry"] == "herdr-pane":
+                if mount and row["entry"] in PANE_ENTRIES:
                     for match in matches:
-                        match["herdrApp"] = labels
+                        match[host_field] = mount
                 choices.extend(matches)
             except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
                 excluded.append({"entry": row["entry"], "harness": row["harness"], "error": str(error)})
@@ -550,7 +558,7 @@ def cmd_pool(args: argparse.Namespace) -> int:
 def add_common_plan_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("brief", type=Path)
     p.add_argument("--session", type=Path, help="可选：自定义/原生入口清单；省略时自动使用当前 CLI 入口")
-    p.add_argument("--mux", choices=["herdr", "herdr-app", "tmux", "none"])
+    p.add_argument("--mux", choices=["herdr", "herdr-app", "tmux", "tern", "none"])
     p.add_argument("--orchestrator", metavar="HOST:MODEL")
     p.add_argument("--named", nargs="*", metavar="ENTRY/HARNESS")
     p.add_argument("--harness", choices=list(HARNESSES) + ["claude", "opencode"])

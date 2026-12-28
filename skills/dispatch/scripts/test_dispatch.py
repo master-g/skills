@@ -2,6 +2,7 @@
 """dispatch 核心脚本全链路单元测试。运行：python3 skills/dispatch/scripts/test_dispatch.py"""
 from __future__ import annotations
 
+import argparse
 import json
 import os
 from pathlib import Path
@@ -10,6 +11,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 SCRIPTS = Path(__file__).resolve().parent
 
@@ -42,6 +44,8 @@ class DispatchSuite(unittest.TestCase):
             "HERDR_ENV": "",
             "HC_TERMINAL_ID": "",
             "TMUX": "",
+            "TERN_PANE": "",
+            "TERN_PANE_SOCKET": "",
             "CODEX_HOME": str(self.project / "codex-home"),
             "GROK_HOME": str(self.project / "grok-home"),
             "PATH": os.pathsep.join((str(self.bin), "/usr/bin", "/bin")),
@@ -166,7 +170,7 @@ class DispatchSuite(unittest.TestCase):
     def test_headless_before_model_and_explicit_pane(self):
         self.install_omp({"models": [{"selector": "demo/m", "input": ["text"], "thinking": ["high"]}]})
         env = self.app()
-        for mux in ("none", "tmux", "herdr", "herdr-app"):
+        for mux in ("none", "tmux", "herdr", "herdr-app", "tern"):
             data = self.plan("candidates", "--mux", mux, "--full", env=env)
             self.assertEqual([(c["entry"], c["model"]) for c in data["candidates"]], [("headless", "demo/m")])
         pane = ["--select", "herdr-pane", "omp", "--model", "demo/m", "--reason", "test"]
@@ -184,6 +188,61 @@ class DispatchSuite(unittest.TestCase):
         fallback.write_text(f"#!/bin/sh\necho '{json.dumps(tree)}'\n")
         fallback.chmod(0o755)
         self.plan("candidates", "--pane", env=env)
+
+    def tern_env(self, version="1.0.6", pane=7):
+        fake = self.bin / "tern"
+        tree = json.dumps({"sessions": [{"tabs": [{"id": 1, "blocks": [{"id": pane}]}]}]})
+        fake.write_text(f"#!/bin/sh\n[ \"$1\" = --version ] && echo 'tern {version} (abc)' || echo '{tree}'\n")
+        fake.chmod(0o755)
+        return {**self.env, "TERN_PANE": "7", "TERN_PANE_SOCKET": "/tmp/s"}
+
+    def test_tern_pane_selection(self):
+        self.install_omp({"models": [{"selector": "demo/m", "input": ["text"], "thinking": ["high"]}]})
+        self.install_grok({"m": {"info": {"context_window": 128000, "reasoning_efforts": []}}})
+        env = self.tern_env()
+        plain = self.plan("candidates", "--full", env=env)
+        self.assertEqual({c["entry"] for c in plain["candidates"]}, {"headless"})
+        self.plan("candidates", "--harness", "omp", "--pane", "--variant", "high", env=env)
+        lock = ["--select", "tern-pane", "omp", "--model", "demo/m", "--reason", "test"]
+        p = self.plan("select", *lock, env=env)["plan"]
+        self.assertEqual((p["entry"], p["tern"]), ("tern-pane", {"version": "1.0.6", "pane": 7}))
+        grok = self.plan("candidates", "--harness", "grok", "--full", env=env)
+        self.assertEqual([c["entry"] for c in grok["candidates"]], ["tern-pane"])
+        for broken in ({"version": "1.0.2"}, {"pane": 8}):
+            self.plan("candidates", "--harness", "grok", ok=False, env=self.tern_env(**broken))
+        # Herdr 跑在 Tern 里时以内层宿主为准
+        nested = self.plan("candidates", "--harness", "grok", "--full", env={**self.tern_env(), **self.app()})
+        self.assertEqual([c["entry"] for c in nested["candidates"]], ["herdr-pane"])
+
+    def test_tern_pane_wait_ignores_startup_idle(self):
+        sys.path.insert(0, str(SCRIPTS))
+        import tern_pane
+        clock = [0.0]
+
+        def play(*replies):
+            """每次 tern 调用消耗一条 (耗时, 退出码, 输出)，最后一条重复。"""
+            clock[0], queue, calls = 0.0, list(replies), []
+
+            def fake(*args):
+                calls.append(args)
+                took, code, out = queue.pop(0) if len(queue) > 1 else queue[0]
+                clock[0] += took
+                return subprocess.CompletedProcess(args, code, json.dumps(out), "gone")
+            args = argparse.Namespace(block="7", timeout=100)
+            with mock.patch.object(tern_pane, "tern", fake), \
+                    mock.patch.object(tern_pane.time, "monotonic", lambda: clock[0]), \
+                    mock.patch.object(tern_pane.time, "sleep", lambda s: clock.__setitem__(0, clock[0] + s)):
+                return tern_pane.wait(args), clock[0], calls
+        idle, working = (0, 0, {"state": "idle"}), (1, 124, None)
+        self.assertEqual(play(idle)[:2], ({"state": "idle"}, 10.0))
+        # 启动时短暂 idle 后开工：重新计时，不能提前返回
+        result, took, _ = play(idle, idle, working, (30, 0, {"state": "idle"}), idle)
+        self.assertEqual((result, took), ({"state": "idle"}, 43.0))
+        self.assertEqual(play((5, 0, {"state": "waiting_input"}))[0], {"state": "waiting_input"})
+        self.assertEqual(play((100, 124, None))[0], {"state": "timeout"})
+        self.assertEqual(play((0, 1, None), (0, 7, {"status": 7}))[0], {"state": "exited", "status": 7})
+        with self.assertRaises(RuntimeError):
+            play((0, 1, None))
 
     def install_codex(self, models: list[dict], script: str = "#!/bin/sh\nexit 64\n") -> None:
         p = self.bin / "codex"

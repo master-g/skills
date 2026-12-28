@@ -65,6 +65,7 @@
 - [2026-12-25] show-me-html 不集成 pr-lens（用户拍板）：加图与现有 code-review 页答题得分测不出差别，图反成最难读处；只给配方加影响表和「说碰不到要有代码依据」两条；只说「分析 PR」不自动出 HTML，与 pr-lens 按交付物分工。来源：docs/research/2026-12-25-pr-lens-show-me-html/
 - [2026-12-27] reflect 加「护栏回填」分支（用户选并入 reflect，不另立技能）：实测历史回填率能到 93%，换到之后的补丁只剩可拦的 4%／13%，所以覆盖率不能当拦截率报；用户定：勾选后由 reflect 直接实现，90% 只作报告数字，回填默认窗口 90 天；数据见 docs/research/2026-12-27-reflect-guardrails/
 - [2026-12-27] 会话记录撑不满长窗口：Claude Code 会话文件本机只留约 30 天，90 天复盘里的用户纠正只覆盖最近一个月；extract_choices.py 会打印各来源最早一条
+- [2026-12-28] dispatch 支持 Tern 窗格（用户拍板，`claude`/`grok` 红线从只限 Herdr 放宽到 Tern）：不上报状态的程序会被 `tern agents wait` 误报 idle，所以启动先发 OSC 133;C，并要求连续 idle 10 秒（grok、pi 启动时有短暂 idle）；五个 CLI 实测见 docs/research/2026-12-28-dispatch-tern.md
 
 ## 失败尝试
 
@@ -83,8 +84,8 @@
 
 ## 上次会话
 
-- [2026-12-27] main，给 reflect 加护栏回填：新增 references/guardrails.md、scripts/replay.py 与测试，extract_choices.py 修掉 reject 误判。两个仓库 90 天实验与定稿试跑做完，`make check` 与两个脚本测试通过；试跑产出的 check-styles.mjs 与 test_page_contract.py 已接入 `make check`，并修 3 处样式。
+- [2026-12-28] main，dispatch 新增 `tern-pane` 入口：scripts/tern_pane.py、references/tern-pane-worker.md，preflight / plan / discover 识别 Tern。`test_dispatch.py` 14 项与 `make check` 通过；五个 CLI 在真实窗格各跑一轮加一次返工。未推送，未安装到本机。
 
 ## 下次运行
 
-- [2026-12-27] 此前待办仍在：选择复盘分支实跑、codex exec resume 沙箱继承核对、better-writing 实跑与基线、Codex 新会话确认用户触发技能列表、/delusional-prompting 实跑、disco-elysium-narrative「对齐」与 Herdr App 实测、show-me-html 遗留项
+- [2026-12-28] dispatch 的 Tern 窗格待核对：审批与信任提示是否报 `waiting_input`、Codex 当编排者能否访问 Tern；此前待办仍在：选择复盘分支实跑、codex exec resume 沙箱继承核对、better-writing 实跑与基线、Codex 新会话确认用户触发技能列表、/delusional-prompting 实跑、disco-elysium-narrative「对齐」与 Herdr App 实测、show-me-html 遗留项
