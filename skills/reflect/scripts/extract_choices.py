@@ -140,7 +140,8 @@ def claude_session(path, cutoff):
                         body = " ".join(
                             b.get("text", "") for b in body if isinstance(b, dict)
                         )
-                    if isinstance(body, str) and REJECT_MARK in body:
+                    # 只认被标成出错的结果：命令输出里引用这句话的不是拒绝
+                    if x.get("is_error") and isinstance(body, str) and REJECT_MARK in body:
                         name, inp = tool_inputs.get(x.get("tool_use_id"), (None, None))
                         records.append(
                             {
@@ -256,6 +257,10 @@ def main(argv=None):
         + "，".join(f"{k} {v}" for k, v in sorted(counts.items())),
         file=sys.stderr,
     )
+    # 会话文件会被各 agent 定期清理，窗口往往比记录长；报出各来源实际最早的一条
+    for source in ("claude", "codex"):
+        first = next((r["ts"][:10] for r in records if r["source"] == source), "无记录")
+        print(f"  {source} 最早一条：{first}（窗口起点 {cutoff:%Y-%m-%d}）", file=sys.stderr)
     return 0
 
 

@@ -46,6 +46,9 @@ def build(root):
         claude_ai([{"type": "tool_use", "id": "t2", "name": "Bash", "input": {"command": "rm -rf x"}}]),
         claude_user([{"type": "tool_result", "tool_use_id": "t2", "is_error": True,
                       "content": "The user doesn't want to proceed with this tool use. Rejected."}]),
+        claude_ai([{"type": "tool_use", "id": "t3", "name": "Bash", "input": {"command": "grep x"}}]),
+        claude_user([{"type": "tool_result", "tool_use_id": "t3", "is_error": False,
+                      "content": "log: The user doesn't want to proceed with this tool use."}]),
     ])
     write_jsonl(f"{root}/claude/proj/s1/subagents/a.jsonl", [claude_user("子 agent 的输入")])
     write_jsonl(f"{root}/claude/proj/sdk.jsonl", [{**claude_user("worker 提示"), "entrypoint": "sdk-cli"}])
