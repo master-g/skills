@@ -17,24 +17,14 @@
 
 ## 上次会话
 
-- [2026-12-28] main，bootstrap-agents 记忆管理改版：分主题布局、临时目录证据检查、核对锚点、review / split 子命令、--validate 的钩子提示，约定升到 v6；本仓库记忆已迁移并整理（69 条变 59 条）。`test_memory.py`、`test_setup_context.py`、`make check` 通过；新脚本在本机另外 31 个旧布局记忆文件上与旧版输出相同。evals 只改了定义，没有实跑。
-  移出：[2026-10-12] bootstrap-claude 以 → 并入 [2026-12-07] bootstrap-agents（原
-  移出：[2026-10-14] tufte-reader 题图；[2026-10-14] 题图暗色主题的反相；[2026-10-14] Commons 上 Science → 并入 [2026-10-14] 题图的选图
-  移出：[2026-10-14] Commons 文件 Michael → 并入 [2026-10-14] 给 plates.md 图录加行
-  移出：[2026-10-20] beautiful-mermaid → 并入 [2026-11-03] tufte-reader 的 Mermaid 图用
-  移出：[2026-10-21] bench 的规划以 → 并入 [2026-10-21] bench 的规划和用户定下的约束
-  移出：[2026-11-03] disco-elysium-narrative 界面层 → 并入 [2026-11-03] disco-elysium-narrative 新任务放场景中段
-  移出：[2026-12-12] dispatch 实测发现 → 并入 [2026-12-12] dispatch 越界统一由
-  移出：[2026-11-17] 在本仓库用子 agent 跑技能 eval → AGENTS.md「工作流与陷阱」
-  移出：[2026-11-12] show-me.css 注释里 → skills/show-me-html/assets/show-me.css
-  移出：[2026-12-27] 会话记录撑不满长窗口 → docs/research/2026-12-27-reflect-guardrails/README.md
-  移出：[2026-11-23] farm #9 实测 → docs/research/2026-11-23-farm-vision-9/README.md
-  移出：[2026-10-19] shelf 的 financial-math → 作废（shelf 的 how-llms-work/src/figs.py 已引用 figlib，迁移前提不再成立）
-  移出：[2026-11-21] disco-elysium-narrative 优化 → 作废（只是改动清单，现行门槛与互斥、不写失败的占比在 draft_check.py、draw.py）
+- [2026-12-28] main，把本机其他项目的记忆逐个迁到分主题布局，每个都先经用户确认，只本地提交、未推送。技能脚本没有改动，本仓库只更新了这里。
+  用户选择不迁或没答复的：pi-usage-hud、buildq（跳过了提问），另有一个不在 Git 里的文档目录。
+  dvine-nocturne 已改好但没提交，要先 `npm ci` 跑 `npm run verify`。mushoku-tensei 不在 Git 里，旧版备份在它的 `.scratch/memory-backup-20261228/`。
 
 ## 下次运行
 
-- [2026-12-28] bootstrap-agents：新版 eval 1、4、5、6 实跑一轮；其他仓库按需迁移（各自确认，较大的记忆一次约 20 万 token）。
-  tobi 的提交钩子仍指向已改名的 bootstrap-claude 路径，门禁静默失效，要在那个仓库跑一次本技能修掉。
+- [2026-12-28] bootstrap-agents：新版 eval 1、4、5、6 实跑一轮。
+  记忆模板的「索引」注释里有示例链接 `[主题名](memory/<slug>.md)`，项目自带的链接检查会当成断链（mushoku-tensei 实测），应改成不带链接的写法；模板和 `memory.py` 两处都有。
+  pi-usage-hud 迁移时要把 `memory/` 加进 `.npmignore`，否则记忆会进 npm 包；技能文档可以补一句发布包的忽略规则。
   dispatch 的 Tern 窗格待核对：审批与信任提示是否报 `waiting_input`、Codex 当编排者能否访问 Tern。
   此前待办仍在：选择复盘分支实跑、codex exec resume 沙箱继承核对、better-writing 实跑与基线、Codex 新会话确认用户触发技能列表、/delusional-prompting 实跑、disco-elysium-narrative「对齐」与 Herdr App 实测、show-me-html 遗留项
