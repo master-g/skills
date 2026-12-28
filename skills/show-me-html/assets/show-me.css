@@ -2286,7 +2286,10 @@ body.has-toc:not(.toc-side) .read-progress {
   }
   /* 纸上保留决定块和读者的当前选择；评论入口收起，写了内容的评论以文字随节印出，空的不占位 */
   .reply-comment > .btn,
-  .reply-comment-panel,
+  .reply-comment-panel {
+    display: none;
+  }
+  /* 单独一条：不认 :has() 的浏览器只丢掉这条，上面两个照常收起 */
   .reply-comment:not(:has(.reply-comment-print:not(:empty))) {
     display: none;
   }

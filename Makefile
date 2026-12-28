@@ -37,8 +37,10 @@ install: ## 全局安装指定技能（需要 SKILL=<name>）
 install-all: ## 全局安装全部技能
 	$(NPX) skills add $(SOURCE) --skill '*' -g -a $(AGENTS) -y
 
-check: ## 检查技能文档的交叉引用和项目记忆门禁（失效链接、按编号引用章节、记忆体积与条目去向）
+check: ## 检查技能文档的交叉引用、自带样式表、show-me-html 页面自检和项目记忆门禁
 	node scripts/check-skills.mjs
+	node scripts/check-styles.mjs
+	python3 -B skills/show-me-html/tests/test_page_contract.py
 	python3 -B skills/bootstrap-agents/scripts/memory.py check PROJECT_MEMORY.md
 
 deprecate: ## 从仓库删除并卸载指定技能，历史由 Git 保存（需要 SKILL=<name>）

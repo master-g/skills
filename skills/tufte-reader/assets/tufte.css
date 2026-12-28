@@ -1027,9 +1027,19 @@ summary:focus-visible {
   }
 }
 
+/* 不写时无头浏览器按 Letter 出 PDF */
+@page {
+  size: A4;
+}
+
 @media print {
   .theme-toggle {
     display: none;
+  }
+  /* 纸上不能横向滚动，长行改成换行 */
+  pre > code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
   /* 打印只出图：屏幕上切到了源码也一样 */
   .mermaid-switch,

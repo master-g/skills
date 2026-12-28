@@ -30,7 +30,7 @@
 - 安装依赖: `npm install`（只装格式化与钩子）
 - 构建: 无
 - 测试: 无统一测试；带脚本的技能自带 `python3 skills/<name>/scripts/test_*.py`（如 bootstrap-agents 的 `test_setup_context.py`、`test_memory.py`，dispatch 的 `test_dispatch.py`，各打印 `…: ok`）；tufte-reader 的测试在 `tests/` 目录，用 `python3 -m unittest discover -s skills/tufte-reader/tests`
-- Lint / 格式化: `make check`（引用与链接检查，加项目记忆门禁）；`npx prettier --write <file>`
+- Lint / 格式化: `make check`（引用与链接、自带样式表、show-me-html 页面自检，加项目记忆门禁）；`npx prettier --write <file>`
 - 安装到本机: `make install SKILL=<name> SOURCE=.`；列出可用技能 `make list`
 
 ## 工作流与陷阱
