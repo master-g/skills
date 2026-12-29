@@ -18,11 +18,11 @@
 ## 上次会话
 
 - [2026-12-29] main，修 reflect 的 `extract_choices.py`：桌面 App 会话也走 SDK 入口，原先被当成 worker 整个跳过，现在有真人消息的会话照常提取。
-  `test_extract_choices.py` 通过；没有在真实会话记录上重跑，也没有 `make install`。
+  `test_extract_choices.py` 通过；本机安装的脚本与仓库一致；提交时没有在真实会话记录上重跑。
 
 ## 下次运行
 
-- [2026-12-29] reflect：`make install SKILL=reflect SOURCE=.` 后在真实会话上跑一次提取。
+- [2026-12-29] reflect：在真实会话上跑一次提取，确认桌面 App 会话被收进来。
   记忆迁移遗留：dvine-nocturne 已改好没提交，要先 `npm ci` 跑 `npm run verify`；pi-usage-hud、buildq 未迁；mushoku-tensei 不在 Git 里，旧版备份在它的 `.scratch/memory-backup-20261228/`。
   bootstrap-agents：新版 eval 1、4、5、6 实跑一轮。
   记忆模板的「索引」注释里有示例链接 `[主题名](memory/<slug>.md)`，项目自带的链接检查会当成断链（mushoku-tensei 实测），应改成不带链接的写法；模板和 `memory.py` 两处都有。
