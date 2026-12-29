@@ -52,6 +52,11 @@ def build(root):
     ])
     write_jsonl(f"{root}/claude/proj/s1/subagents/a.jsonl", [claude_user("子 agent 的输入")])
     write_jsonl(f"{root}/claude/proj/sdk.jsonl", [{**claude_user("worker 提示"), "entrypoint": "sdk-cli"}])
+    app = {"entrypoint": "sdk-ts"}
+    write_jsonl(f"{root}/claude/proj/app.jsonl", [
+        {**claude_user("桌面 App 里打的字", origin={"kind": "human"}), **app},
+        {**claude_user("别的 agent 发来的", origin={"kind": "peer", "from": "a1"}), **app},
+    ])
 
     meta = lambda origin, src: {"type": "session_meta", "timestamp": RECENT,
                                 "payload": {"originator": origin, "thread_source": src, "cwd": "/c"}}
@@ -78,9 +83,11 @@ def main():
                         "--codex-dir", f"{root}/codex", "--out", out], check=True, capture_output=True)
         rs = [json.loads(l) for l in open(out, encoding="utf-8")]
         got = sorted((r["source"], r["kind"]) for r in rs)
-        want = sorted([("claude", "message"), ("claude", "command"), ("claude", "ask"),
+        want = sorted([("claude", "message"), ("claude", "message"), ("claude", "command"), ("claude", "ask"),
                        ("claude", "reject"), ("codex", "command"), ("codex", "ask")])
         assert got == want, got
+        assert sorted(r["text"] for r in rs if r["session"].endswith("app.jsonl")) == ["桌面 App 里打的字"]
+        rs = [r for r in rs if not r["session"].endswith("app.jsonl")]
         by = {(r["source"], r["kind"]): r for r in rs}
         assert by[("claude", "message")]["text"] == "用中文写"
         assert by[("claude", "message")]["context"] == "改完了，要推送吗"

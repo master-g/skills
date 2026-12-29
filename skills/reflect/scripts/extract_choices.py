@@ -2,8 +2,9 @@
 """从本机 agent 会话记录里提取用户亲手做出的选择，输出 JSONL。
 
 只读 Claude Code（~/.claude/projects）和 Codex（~/.codex/sessions）中由用户
-直接开启的交互会话；子 agent、派发出去的 worker（codex exec、Claude SDK 入口）
-里的「用户消息」是 agent 写的，跳过。
+直接开启的交互会话；子 agent、派发出去的 worker（codex exec、没有真人消息的
+Claude SDK 会话）里的「用户消息」是 agent 写的，跳过。桌面 App 也走 SDK 入口，
+其中带 origin.kind == "human" 消息的会话照常提取。
 
 每行一条记录，字段：
   source   claude | codex
@@ -83,6 +84,7 @@ def classify_user_text(text):
 
 def claude_session(path, cutoff):
     records, last_ai, tool_inputs = [], "", {}
+    sdk = human = False
     with open(path, encoding="utf-8", errors="replace") as fh:
         for line in fh:
             if '"type":"user"' not in line and '"type":"assistant"' not in line:
@@ -91,8 +93,12 @@ def claude_session(path, cutoff):
                 d = json.loads(line)
             except json.JSONDecodeError:
                 continue
-            if d.get("isSidechain") or str(d.get("entrypoint", "")).startswith("sdk"):
+            if d.get("isSidechain"):
                 return []
+            origin = d.get("origin")
+            origin_kind = origin.get("kind") if isinstance(origin, dict) else None
+            sdk = sdk or str(d.get("entrypoint", "")).startswith("sdk")
+            human = human or origin_kind == "human"
             msg = d.get("message") or {}
             content = msg.get("content")
             if d.get("type") == "assistant":
@@ -152,11 +158,12 @@ def claude_session(path, cutoff):
                                 "text": clip(body, 800),
                             }
                         )
-                elif x.get("type") == "text" and not tur:
+                elif x.get("type") == "text" and not tur and origin_kind in (None, "human"):
                     kind, payload = classify_user_text(x.get("text", ""))
                     if kind:
                         records.append({**base, "kind": kind, **payload})
-    return records
+    # SDK 入口的会话只有出现过真人消息才算交互会话（桌面 App）；否则是派发的 worker
+    return records if human or not sdk else []
 
 
 def codex_session(path, cutoff):

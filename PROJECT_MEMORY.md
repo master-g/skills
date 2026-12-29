@@ -17,13 +17,14 @@
 
 ## 上次会话
 
-- [2026-12-28] main，把本机其他项目的记忆逐个迁到分主题布局，每个都先经用户确认，只本地提交、未推送。技能脚本没有改动，本仓库只更新了这里。
-  用户选择不迁或没答复的：pi-usage-hud、buildq（跳过了提问），另有一个不在 Git 里的文档目录。
-  dvine-nocturne 已改好但没提交，要先 `npm ci` 跑 `npm run verify`。mushoku-tensei 不在 Git 里，旧版备份在它的 `.scratch/memory-backup-20261228/`。
+- [2026-12-29] main，修 reflect 的 `extract_choices.py`：桌面 App 会话也走 SDK 入口，原先被当成 worker 整个跳过，现在有真人消息的会话照常提取。
+  `test_extract_choices.py` 通过；没有在真实会话记录上重跑，也没有 `make install`。
 
 ## 下次运行
 
-- [2026-12-28] bootstrap-agents：新版 eval 1、4、5、6 实跑一轮。
+- [2026-12-29] reflect：`make install SKILL=reflect SOURCE=.` 后在真实会话上跑一次提取。
+  记忆迁移遗留：dvine-nocturne 已改好没提交，要先 `npm ci` 跑 `npm run verify`；pi-usage-hud、buildq 未迁；mushoku-tensei 不在 Git 里，旧版备份在它的 `.scratch/memory-backup-20261228/`。
+  bootstrap-agents：新版 eval 1、4、5、6 实跑一轮。
   记忆模板的「索引」注释里有示例链接 `[主题名](memory/<slug>.md)`，项目自带的链接检查会当成断链（mushoku-tensei 实测），应改成不带链接的写法；模板和 `memory.py` 两处都有。
   pi-usage-hud 迁移时要把 `memory/` 加进 `.npmignore`，否则记忆会进 npm 包；技能文档可以补一句发布包的忽略规则。
   dispatch 的 Tern 窗格待核对：审批与信任提示是否报 `waiting_input`、Codex 当编排者能否访问 Tern。
